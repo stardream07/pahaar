@@ -74,7 +74,10 @@ function test(){
  reject({...save,id:'B',rev:1,q:{...q,route:99}})
  return 'PASS'
 }
-const html=String.raw`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>PAHAAR · The way home</title><style>body{margin:0;background:#0b202b}</style><body>
+const html=String.raw`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>PAHAAR · The way home</title><style>body{margin:0;background:#0b202b}#pa .map a{color:var(--ice);text-underline-offset:4px}
+#pa .door .link{margin-top:0}
+@media(max-width:670px){#pa .bar button{font-size:13px}#pa .bar .word{letter-spacing:.12em}}
+</style><body>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;650;700&family=Source+Serif+4:ital,opsz,wght@0,48,450;1,48,450&display=swap');
 #pa{--pine:#0B202B;--slate:#203C4A;--snow:#F6F4ED;--peach:#FFC187;--ice:#8AD9FA;--amber:#FFD073;--coral:#FF9188;font:16px/1.45 'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--snow);background:var(--pine);min-height:100svh;position:relative;isolation:isolate}
@@ -228,10 +231,11 @@ return r.json()
 async function commit(a){try{return await request({...a,requestId:crypto.randomUUID()})}catch(e){await refresh();throw e}}
 let loaded=false
 async function refresh(){
+if(screen==='live')return
 try{
 const latest=await request()
-if(latest.rev>state.rev||state.rev<0||offline){offline=false;state=latest;for(let k of ['A','B']){let p=state.plans[k];if(p&&!loaded){forms[k]={...p,flex:1};if(k===id)day=p.day}}loaded=true;msg='Updated from server';render()}
-}catch{msg='Offline · refresh before saving';offline=true;render()}
+if(latest.rev>state.rev||state.rev<0||offline){offline=false;state=latest;for(let k of ['A','B']){let p=state.plans[k];if(p&&!loaded){forms[k]={...p,flex:1};if(k===id)day=p.day}}loaded=true;msg='Updated from server';if(screen!=='live')render()}
+}catch{msg='Offline · refresh before saving';offline=true;if(screen!=='live')render()}
 }
 setTimeout(()=>{offline=true;refresh()},0)
 setInterval(()=>{if(!busy&&!document.hidden)refresh()},5000)
@@ -257,9 +261,86 @@ return '<svg class="route" viewBox="-10 0 520 238" role="img" aria-label="'+stop
 [[48,151],[239,85],[453,62]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+')"><rect x="-7" y="-7" width="14" height="41" rx="7" stroke="#F6F4ED" fill="#0B202B" stroke-width="3"/><text y="'+(i===0?65:-21)+'" text-anchor="middle" fill="#F6F4ED" font-size="20" font-weight="650">'+stops[i]+'</text></g>').join('')+
 '</g>'+(block?'<text x="349" y="200" font-size="20" fill="#FF9188" text-anchor="middle">Return closed</text>':'')+'</svg>'
 }
+
+const areas=[[31.098,77.267],[32.317,77.157],[32.546,76.059]]
+const observation=['Traffic queue','Slippery surface','Obstruction','Poor visibility']
+const weatherCache=[],feeds=[],notices=[],loading=[],weatherBusy=[]
+const ist=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Kolkata'})+' IST'
+const activeRoute=()=>forms[id].route
+const segment=(i,j)=>K.routes[i].stops.slice(j,j+2).join(' – ')
+async function weather(i,force){
+ const old=weatherCache[i]
+ if(weatherBusy[i]||(!force&&old&&Date.now()-old.checked<600000))return
+ weatherBusy[i]=true
+ try{
+  const [lat,lon]=areas[i]
+  const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&timeformat=unixtime&current=temperature_2m,snowfall,visibility',{signal:AbortSignal.timeout(9000),referrerPolicy:'no-referrer'})
+  if(!res.ok)throw Error()
+  const c=(await res.json()).current
+  if(!c||![c.time,c.temperature_2m,c.snowfall,c.visibility].every(Number.isFinite)||c.time*1000>Date.now()+900000)throw Error()
+  weatherCache[i]={...c,checked:Date.now()}
+ }catch{weatherCache[i]={...old,error:true,checked:Date.now()}}
+ finally{weatherBusy[i]=false;paintLive(i)}
+}
+async function reports(i,post){
+ if(loading[i])return
+ loading[i]=true
+ try{
+  const res=await fetch('./state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bulletin:i,post}),signal:AbortSignal.timeout(9000)})
+  if(!res.ok)throw Error()
+  const data=await res.json()
+  feeds[i]={...data,checked:Date.now()}
+  if(post)notices[i]=data.duplicate?'Already reported in the last 10 minutes.':'Observation shared with this route.'
+ }catch{feeds[i]={...feeds[i],error:true};notices[i]=post?'Could not confirm submission. Refresh before retrying.':'Report feed unavailable.'}
+ finally{loading[i]=false;paintLive(i)}
+}
+function paintLive(i){
+ if(screen!=='live'||activeRoute()!==i)return
+ const box=main.querySelector('#observations')
+ if(!box)return
+ const w=weatherCache[i],f=feeds[i],now=Date.now(),stops=K.routes[i].stops
+ const items=(f?.items||[]).filter(x=>f.now+now-f.checked-x.time<3600000)
+ const fresh=w?.time&&!w.error&&Math.abs(now-w.time*1000)<3600000
+ const issue=items.length||fresh&&(w.snowfall>0||w.visibility<1000)
+ const alert=main.querySelector('#returnReview')
+ const headline=issue?'Review your return journey.':'Road status unconfirmed.'
+ if(alert.textContent!==headline)alert.textContent=headline
+ const rows=items.map(x=>'<div class="rule"><b>'+observation[x.kind]+'</b> · '+segment(i,x.leg)+'<small>Community · Unverified · '+ist(x.time)+'</small></div>').join('')
+ box.innerHTML=tag('Weather near '+stops[2])+
+ (!w?'<p>Checking the weather model…</p>':!w.time?'<p class="old">Weather unavailable. Retry the update.</p>':
+ (fresh?'':'<p class="old">Outdated or unavailable · last model values</p>')+
+ '<p class="data">'+w.temperature_2m+' °C &nbsp; '+(w.visibility/1000).toFixed(1)+' km visibility</p><p>Snowfall · '+w.snowfall+' cm in the model interval</p><small>Model time '+ist(w.time*1000)+'</small>')+
+ '<small><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo</a> · Model estimate, not a road sensor</small>'+
+ '<div class="rule">'+tag('Community observations')+'<small>'+(f?.checked?'Last checked '+ist(f.checked):'Checking route reports')+'</small>'+
+ (f?.error?'<p class="old">Feed offline. Previously received reports may be outdated.</p>':'')+
+ (rows||(!f?.error&&f?.checked?'<p>No observations in the past hour. Road conditions remain unknown.</p>':''))+'</div>'
+ const feedback=main.querySelector('#feedback')
+ feedback.textContent=notices[i]||''
+ main.querySelector('[data-x="sendReport"]').disabled=!!loading[i]
+}
+function updateLive(force=false){
+ if(screen!=='live'||document.hidden)return
+ const i=activeRoute()
+ paintLive(i)
+ weather(i,force)
+ if(force||!feeds[i]?.checked||Date.now()-feeds[i].checked>=29000)reports(i)
+}
+setInterval(()=>updateLive(),15000)
+document.addEventListener('visibilitychange',()=>updateLive())
+function liveView(destination,stops){
+ const i=activeRoute()
+ main.innerHTML='<div class="dis">Live updates · Community reports are unverified</div><div class="bar">'+btn('home','PAHAAR','word')+destination+btn('plan','Trip simulation →')+'</div><div class="desk"><aside>'+
+ tag('Report from the road')+'<h3>What did you see?</h3><p>Only report recent first-hand observations when parked. Your report is visible to everyone on this route for one hour.</p>'+
+ '<label>Road section<select id="section">'+[0,1].map(j=>'<option value="'+j+'">'+segment(i,j)+'</option>').join('')+'</select></label><br><label>Observation<select id="kind">'+observation.map((v,j)=>'<option value="'+j+'">'+v+'</option>').join('')+'</select></label><br>'+
+ btn('sendReport','Share observation →','primary')+'<p id="feedback" role="status"></p><small>No name or device location requested.</small></aside>'+
+ '<section class="map">'+tag('VAAPSI · Current conditions')+'<h2 id="returnReview" aria-live="polite" tabindex="-1"></h2><p>Check current access with local authorities before departure. PAHAAR has no official road clearance feed.</p><a href="https://hpsdma.hp.gov.in/" target="_blank" rel="noopener noreferrer">Himachal Pradesh disaster authority ↗</a>'+
+ '<div class="rule">'+row(stops.join(' → '),btn('sync','Refresh now'))+'</div><div id="observations"></div><small class="rule">Reports refresh every 30 seconds. Weather refreshes every 10 minutes while this view is open.</small></section></div>'
+ updateLive()
+}
+
 function render(){
 if(screen==='home'){
-main.innerHTML='<div class="door"><div class="scene"><div class="mist"></div><div class="light"></div><div class="coach"></div></div><div class="word">PAHAAR</div><h1>Come for the snow.<br>Plan the <em>way home.</em></h1>'+btn('plan','Plan my trip &nbsp; →','primary')+btn('lab','Try the winter simulation','link')+disc+'</div>';return}
+main.innerHTML='<div class="door"><div class="scene"><div class="mist"></div><div class="light"></div><div class="coach"></div></div><div class="word">PAHAAR</div><h1>Come for the snow.<br>Plan the <em>way home.</em></h1>'+btn('plan','Plan my trip &nbsp; →','primary')+btn('live','Live updates →','link')+btn('lab','Try the winter simulation','link')+disc+'</div>';return}
 let q=forms[id],p=state.plans[id],lab=screen==='lab',r=K.check(state,id,q,day),closed=r.issue.startsWith('Return closed'),old=r.issue.startsWith('Report'),other=51-q.day
 let cfg=K.routes[q.route],stops=cfg.stops
 let same=p&&p.route===q.route&&['day','start','back','people','money'].every(k=>p[k]===(k==='day'?day:q[k]))
@@ -269,6 +350,7 @@ let o=K.check(state,id,q,d),diff=K.check(state,id,q,q.day).cost-o.cost
 return btn('pick'+d,row((day===d?'✓ ':'')+d+' Dec','<b>'+rs(o.cost)+'</b>')+'<small>'+ (o.issue||'Available in model')+'</small>'+(diff?'<small>One day '+(diff>0?'later · Save ':'earlier · Add ')+rs(Math.abs(diff))+' · same times</small>':''),'option '+(day===d?'sel':''))}
 let select=row(...['A','B'].map(k=>btn(k,'Family '+k,'tab '+(k===id?'sel':''))))
 let destination='<div class="dest">'+field('route','Winter trip',K.routes.map((v,i)=>[i,v.stops[0]+' → '+v.stops[2]]))+'</div>'
+if(screen==='live')return liveView(destination,stops)
 let form='<h3>Your snow day</h3><div class="fields">'+field('day','Requested date',[[25,'25 Dec'],[26,'26 Dec']])+field('people','Travellers',[1,2,3,4,5,6].map(v=>[v,v]))+field('start','Leave '+stops[0],[[9,'09:00'],[10,'10:00']])+field('back','Leave '+stops[2],[[14,'14:00'],[16,'16:00'],[18,'18:00']])+field('flex','Date flexibility',[[1,'± 1 day'],[0,'Fixed date']])+'<label>Budget (₹)<input required type="number" data-key="money" min="0" max="9999999" value="'+q.money+'"></label></div><small>One car · One night · Four guests per room. Meals and travel to '+stops[0]+' excluded.</small><div class="rule">'+tag('Compare trips')+option(q.day)+(q.flex?option(other):'')+'</div>'
 let saveInfo=Object.entries(state.plans).filter(([k])=>lab||k===id).map(([k,t])=>'<div class="rule"><b>Family '+k+' · '+t.day+' Dec saved · '+K.routes[t.route??0].stops[2]+'</b><small>'+t.start+':00 → '+t.back+':00 · '+(K.check(state,k,t,t.day).issue?'Affected · '+K.check(state,k,t,t.day).issue:'Both legs available')+'</small>'+(k===id?btn('cancel','Remove plan'):'')+'</div>').join('')
 let sim='<h3>Change the road</h3><small>Choose a scenario for 25 December. Applies to this route only.</small><div class="events">'+events.map((v,i)=>btn('weather'+i,v,r.event===i?'sel':'')).join('')+'</div>'+btn('reset','Reset scenario ↺')
@@ -287,7 +369,7 @@ let board=(lab?'<div class="compact">'+field('scenario','25 Dec simulation',even
 (!lab?'<div class="rule">'+row('<div><b class="data">'+rs(r.cost)+'</b><small>'+rs(r.stay)+' stay + '+rs(cfg.fare)+' travel</small></div>',action)+'</div>':'')+
 route(closed,old,stops)+row('<span class="ice">→ Out &nbsp; '+q.start+':00 · '+Math.max(0,r.out)+' slots</span>','<span>← Back &nbsp; '+q.back+':00 · '+(closed?'Closed':old?'Unknown':Math.max(0,r.back)+' slots')+'</span>')+
 (lab?stats:'<small class="rule">Trip capacity includes your own saved place. One-hour windows · 3 places protected for local travel.</small>')
-main.innerHTML=disc+'<div class="bar">'+btn('home','PAHAAR','word')+destination+btn(lab?'plan':'lab',lab?'← Trip planner':'Simulation →')+'</div><div class="desk"><aside>'+select+(lab?sim:form)+saveInfo+'</aside><section class="map">'+board+'</section></div>'
+main.innerHTML=disc+'<div class="bar">'+btn('home','PAHAAR','word')+destination+btn('live','Live updates')+btn(lab?'plan':'lab',lab?'← Trip planner':'Simulation →')+'</div><div class="desk"><aside>'+select+(lab?sim:form)+saveInfo+'</aside><section class="map">'+board+'</section></div>'
 }
 async function run(a){
 if(busy||offline)return
@@ -307,6 +389,7 @@ root.addEventListener('input',e=>{
 })
 root.addEventListener('change',e=>{
 let k=e.target.dataset.key
+if(!k&&!e.target.dataset.move)return
 if(k==='money')return
 if(k==='scenario'){day=25;return run({kind:'weather',event:Number(e.target.value)})}
 if(k){if(!e.target.checkValidity()){e.target.reportValidity();return}forms[id][k]=Number(e.target.value);day=forms[id].day}
@@ -318,7 +401,9 @@ root.addEventListener('click',e=>{
 let x=e.target.closest('button')?.dataset.x
 if(!x||busy)return
 msg=''
-if(x==='lab'||x==='home'||x==='plan')screen=x
+if(x==='sendReport')return reports(activeRoute(),{leg:Number(main.querySelector('#section').value),kind:Number(main.querySelector('#kind').value)})
+if(x==='sync'){notices[activeRoute()]='';return updateLive(true)}
+if(x==='live'||x==='lab'||x==='home'||x==='plan')screen=x
 else if(x==='A'||x==='B'){id=x;day=state.plans[id]?.route===forms[id].route?state.plans[id].day:forms[id].day}
 else if(x.startsWith('pick'))day=Number(x.slice(4))
 else if(x==='edit'){main.querySelector('select').focus();return}
@@ -364,11 +449,40 @@ async function stateFor(room,a){
  console.log('Committed',next.rev,a.kind)
  return next
 }
+
+// A bounded public bulletin per route. No names, free text, or device coordinates.
+async function bulletin(route,post,now=Date.now()){
+ if(![0,1,2].includes(route))throw Error('Invalid corridor')
+ if(post&&(![0,1].includes(post.leg)||![0,1,2,3].includes(post.kind)))throw Error('Invalid observation')
+ const id='bulletin:'+route,key={id:{S:id}}
+ let previous=memory.get(id)
+ if(table){
+  const result=await db.send(new D.GetItemCommand({TableName:table,Key:key,ConsistentRead:true}))
+  previous=result.Item&&JSON.parse(result.Item.data.S)
+ }
+ const items=(previous?.items||[]).filter(x=>now-x.time<3600000)
+ if(!post)return {items,now}
+ if(items.some(x=>x.leg===post.leg&&x.kind===post.kind&&now-x.time<600000))return {items,now,duplicate:true}
+ const rev=previous?.rev||0
+ const next={rev:rev+1,items:[{kind:post.kind,leg:post.leg,time:now},...items].slice(0,48)}
+ if(table)await db.send(new D.PutItemCommand({
+  TableName:table,Item:{...key,rev:{N:String(next.rev)},data:{S:JSON.stringify(next)}},
+  ConditionExpression:'attribute_not_exists(id) OR rev = :prev',
+  ExpressionAttributeValues:{':prev':{N:String(rev)}}
+ }))
+ else memory.set(id,next)
+ return {items:next.items,now}
+}
+
 export async function handler(e){
  const reply=(statusCode,body,type='application/json')=>({statusCode,headers:{'content-type':type+'; charset=utf-8','cache-control':'no-store'},body})
  if(e.requestContext.http.method==='GET')return reply(200,html,'text/html')
  try{
- const {room,a}=JSON.parse(e.body)
+ const {room,a,bulletin:routeId,post}=JSON.parse(e.body)
+ if(routeId!==undefined){
+  if(!e.headers?.['content-type']?.startsWith('application/json'))return reply(415,'{}')
+  return reply(200,JSON.stringify(await bulletin(routeId,post)))
+ }
  return reply(200,JSON.stringify(await stateFor(room,a)))
  }catch(err){console.warn(err.name,err.message);return reply(409,'{}')}
 }
@@ -376,6 +490,6 @@ if(process.argv.includes('--test'))console.log(test())
 if(process.argv.includes('--local'))createServer(async(req,res)=>{
  let body=''
  for await(const chunk of req)body+=chunk
- let r=await handler({requestContext:{http:{method:req.method}},body})
+ let r=await handler({headers:req.headers,requestContext:{http:{method:req.method}},body})
  res.writeHead(r.statusCode,r.headers);res.end(r.body)
 }).listen(3030,'127.0.0.1',()=>console.log('Open http://127.0.0.1:3030'))

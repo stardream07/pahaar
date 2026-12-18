@@ -25,6 +25,14 @@ Open http://127.0.0.1:3030/ and select **Plan my trip**. To share the simulation
 
 Room rates cover four travellers per room. Local transport covers one car. Meals and the journey to the starting town are excluded. The separate demand replay counts households that could not shift dates.
 
+## Live updates
+
+Open **Live updates** from the welcome screen or the trip planner. The browser requests current model estimates directly from [Open-Meteo](https://open-meteo.com/) using approximate destination coordinates. This sends the destination and the browser's network address to the provider. Weather refreshes every ten minutes while visible. Missing or stale results are marked. The one-kilometre visibility threshold is a prompt to review conditions, not a driving rule.
+
+The server shares recent first-hand reports across all rooms on a route. Only the selected segment, observation category and server time are recorded in the bulletin. Identical reports are suppressed for ten minutes. Readers refresh every 30 seconds. Report visibility expires after an hour. The bounded record is pruned on the next submission. Restarting the local server clears it. Simulation resets cannot change real reports.
+
+There is no official closure, traffic speed or hotel feed. Observations are unverified and do not authorize travel. The alerts work in the open live view. Add authentication, moderation, rate limits and appropriate provider agreements before public operation. Browser tests use a weather fixture and a local-only report.
+
 ## Browser tests
 
 With the local server running, use a second terminal.
