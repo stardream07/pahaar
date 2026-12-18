@@ -208,12 +208,13 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     const why=c?.issue||est.connection.issues[0]
     const unknown=transferNeeded()||est.connection.missing||est.days.some(a=>!a.check)
     const go=c&&!why&&!unknown
-    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'A '+d.back+':00 return fits.':'Check the way back.'
+    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'Simulation · '+d.back+':00 fits.':'Check the way back.'
     const dest=est.days.at(-1)?.list.at(-1)
     const short=why?esc(why):unknown?'Check access and transfer times before setting out. Keep the return flexible.':
     'From '+(dest?name(dest):name(d.base))+' to '+name(d.base)+' · '+(day.q.shared?c.sharedBack+' shuttle seats':Math.max(0,c.back)+' visitor car '+(c.back===1?'slot':'slots'))+' before your plan. '+c.local+' local places protected.'
     return '<section class="vaapsiTop">'+tag('Vaapsi / The way back')+
       '<h3 class="'+(why?.startsWith('Return closed')?'bad':why||unknown?'old':'')+'">'+title+'</h3><p>'+short+'</p>'+
+      [...new Set(est.days.map(a=>a.q.route).filter(i=>i>=0))].map(advisory).join('')+
       '<div class="jump"><button data-j="see:'+est.days.indexOf(day)+'">See return details ↓</button><button data-j="totals">Budget &amp; dates ↓</button></div></section>'
  }
  function costs(){

@@ -39,17 +39,19 @@ Open **Live updates** from the welcome screen or the trip planner. The browser r
 
 The server shares recent first-hand reports across all rooms on a route. Only the selected segment, observation category and server time are recorded in the bulletin. Identical reports are suppressed for ten minutes. Readers refresh every 30 seconds. Report visibility expires after an hour. The bounded record is pruned on the next submission. Restarting the local server clears it. Simulation resets cannot change real reports.
 
-There is no official closure, traffic speed or hotel feed. Observations are unverified and do not authorize travel. The alerts work in the open live view. Add authentication, moderation, rate limits and appropriate provider agreements before public operation. Browser tests use a weather fixture and a local-only report.
+There is no official closure, traffic speed or hotel feed. Observations are unverified and do not authorize travel. The visible itinerary and simulation also monitor matching pilot routes. Weather and unverified reports prompt a review. Only a simulated closure changes simulated capacity. There is no background delivery when the page is closed or hidden. Add authentication, moderation, rate limits and appropriate provider agreements before public operation. Browser tests use a weather fixture and a local-only report.
 
 ## Planning the whole journey
 
-Origins accept arbitrary town names across India. The offline suggestions include all 28 states and 8 union territories. The selected town, optional transfer, fares and connection times stay in the local journal. Opening a route link shares the relevant locations with the map provider. There is no automatic location tracking.
+Origins accept arbitrary town names across India. The offline suggestions include all 28 states and 8 union territories. The departure town, transfer, individual ticket prices and connection times stay in the local journal. Opening a pilot itinerary checks its destination weather and community reports. Saving a simulation plan shares the budget, aggregate additional expenses and any stay or local transport overrides with the room. Opening a route link shares the relevant locations with the map provider. There is no automatic location tracking.
 
 The group budget combines outward and return quotes, optional station transfers and local costs. Enter fares per person for public transport and per group for taxis. Driving uses either a group total or round-trip kilometres, mileage, fuel price and tolls. Blank costs remain unknown. Connection calculations use IST, even if your device is in a different time zone. The departure you enter is from the Himachal base. Include connections to and from your station or airport.
 
 Reference times and distances come from [Shimla district](https://hpshimla.nic.in/how-to-reach/) and selected [Himachal Tourism](https://himachaltourism.gov.in/) destination tables. Each applicable estimate links to the corresponding page. They are approximate town-to-town figures, applied symmetrically for planning, and can be overridden. No road status, timetable or fare is inferred from them.
 
 In the simulation, one of the vehicles already in each traffic count is a six-seat shuttle. The same conditional save checks both seat pools and protects local vehicle space. A closure or stale report blocks new saves even when seats remain. An unpriced shuttle fare is excluded from the subtotal. The separate Christmas replay never spends the visitor's own simulation capacity.
+
+For a matching Family A plan, the journal compares its route, date, group, transport and both times. Accepting a new date updates both simulated legs in one revision-checked write and then saves the draft locally. An unrelated plan stays separate. A rejected write keeps the original draft date.
 
 ## Browser tests
 

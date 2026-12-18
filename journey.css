@@ -258,3 +258,10 @@
  #pa main .firstlight .paths{margin-top:1px}
  #pa main .firstlight .paths button{font-weight:650}
 }
+
+#pa .signal{padding:12px 0;margin-top:12px;border-top:1px solid #77909c7a}
+#pa .signal:empty{display:none}
+#pa .signal strong{display:block;font-size:17px;margin:4px 0}
+#pa .signal small{font-size:13px;line-height:1.5}
+#pa .signal.attention{border-left:3px solid var(--amber);padding-left:14px}
+#pa .signal.attention strong{color:var(--amber)}

@@ -210,15 +210,56 @@ function journal(cat) {
    }
    return opts.sort((a,b)=>Number(a.total>d.budget)-Number(b.total>d.budget)||a.total-b.total||Math.abs(a.shift)-Math.abs(b.shift))[0]
  }
+ function pricedTrip(est,i){
+   const a=est.days[i],[stay,ride]=a.fields
+   return {...a.q,money:d.budget,flex:d.flex?1:0,quote:{
+     extra:est.total-(stay.value??0)-(ride.value??0),
+     stay:stay.own?stay.value:null,ride:ride.own?ride.value:null,partial:est.partial
+   }}
+ }
+ const sameJourney=(p,q)=>p&&q&&p.day===q.day&&p.route===q.route&&p.people===q.people&&p.start===q.start&&p.back===q.back&&!!p.shared===!!q.shared
+ function linkedIndex(est){
+   return est.days.findIndex(a=>a.check&&sameJourney(state.plans.A,a.q))
+ }
+ let previewRev,previewDate,moving=false
+ async function acceptDate(){
+   const current=estimate(),opt=alternative(current),i=linkedIndex(current)
+   if(!opt||previewRev!==state.rev||previewDate!==opt.days[0].day){
+     notice='Availability changed. Review the dates again.';return show()
+   }
+   if(i>=0){
+     if(offline||busy||opt.total>d.budget){
+       notice=opt.total>d.budget?'The new plan exceeds your budget. Edit the estimate before switching.':'Reconnect and retry before moving a saved trip.'
+       return show()
+     }
+     const q=pricedTrip(opt,i)
+     moving=busy=true
+     const control=$('[data-j="accept"]')
+     control.textContent='Checking both directions…'
+     control.disabled=true
+     try{
+       state=await commit({kind:'save',id:'A',rev:previewRev,q})
+       forms.A=q
+       if(id==='A')day=q.day
+     }catch{
+       notice='Could not confirm the switch. Your draft date is unchanged. Check the saved plan before retrying.'
+       return show()
+     }finally{moving=busy=false}
+   }
+   d.start=opt.days[0].day
+   notice='New draft date confirmed. '+(i>=0?'Family A moved both legs to '+pretty(d.start)+'.':state.plans.A?'The separate simulation plan is unchanged.':'No simulation reservation was made.')
+   show()
+ }
  function itinerary(){
    let est=estimate(),alt=alternative(est),gap=d.budget-est.total
+   previewRev=state.rev;previewDate=alt?.days[0].day
    const capacity=days=>Math.max(0,Math.min(...days.map(a=>a.check.issue?.startsWith('Return closed')?0:Math.min(a.check.out,a.check.back))))
    return '<div class="spread pages"><section class="paper">'+travel.outward(est)+travel.passageBoard(est)+travel.caution(est)+
    est.days.map(dayView).join('')+travel.homeward(est)+'</section><section class="ink"><div class="ledger">'+tag('Travel journal · group total')+
    '<h2>'+(est.known?rs(est.total):'Unpriced')+'</h2><p>'+(est.partial?'Partial estimate · unknown costs excluded':'All categories included')+'</p>'+travel.ledger(est)+
    input('budget','Budget · ₹','number','min="0" max="99999999"')+
    '<p role="status">'+(gap<0?'Over by '+rs(-gap)+'. Reduce costs or raise the budget by this amount.':!est.known?'Enter expenses to calculate your balance.':rs(gap)+' remaining'+(est.partial?' before missing costs.':'.'))+'</p>'+
-   (alt?'<div class="rule">'+tag('Compare dates')+'<h3>'+pretty(alt.days[0].day)+' · '+rs(alt.total)+'</h3><p>'+rs(Math.abs(est.total-alt.total))+(alt.total<est.total?' less':alt.total===est.total?' difference':' more')+' · '+Math.abs(alt.shift)+(Math.abs(alt.shift)===1?' day ':' days ')+(alt.shift>0?'later':'earlier')+'. Minimum simulated capacity changes from '+(est.days.some(a=>a.check.issue?.startsWith('Report'))?'unknown':capacity(est.days))+' to '+capacity(alt.days)+' car slots. '+(alt.partial?'Partial estimates. ':'')+(alt.inter.items.length?'Uses the same travel quotes. Recheck before switching. ':'')+(alt.total>d.budget?'Still over budget.':'')+'</p>'+button('accept','Confirm date change →','primary')+'</div>':
+   (alt?'<div class="rule">'+tag('Compare dates')+'<h3>'+pretty(alt.days[0].day)+' · '+rs(alt.total)+'</h3><p>'+rs(Math.abs(est.total-alt.total))+(alt.total<est.total?' less':alt.total===est.total?' difference':' more')+' · '+Math.abs(alt.shift)+(Math.abs(alt.shift)===1?' day ':' days ')+(alt.shift>0?'later':'earlier')+'. Minimum simulated capacity changes from '+(est.days.some(a=>a.check.issue?.startsWith('Report'))?'unknown':capacity(est.days))+' to '+capacity(alt.days)+' car slots. '+(alt.partial?'Partial estimates. ':'')+(alt.inter.items.length?'Uses the same travel quotes. Recheck before switching. ':'')+(alt.total>d.budget?'Still over budget.':'')+'</p>'+button('accept',linkedIndex(est)>=0?'Move saved round trip & draft →':'Confirm date change →','primary')+'</div>':
    '<small>'+(d.flex?'No cheaper confirmed comparison in this window. Try a different date or edit your stops.':'Dates are fixed. Edit flexibility to compare dates.')+'</small>')+
    '<div class="rule">'+button('prefs','Edit preferences')+' · '+button('discover','Change destinations')+'</div>'+trail([d.base,...d.plan.flat(),d.base])+'</div></section></div>'
  }
@@ -230,6 +271,7 @@ function journal(cat) {
    main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('discover','Discover')+button('presets','Itineraries')+button('demo','Christmas demo')+'</div><div class="journal">'+
     (notice||storeError?'<div class="note" tabindex="-1" role="alert">'+esc(notice)+(storeError?' Draft storage unavailable.':'')+'</div>':'')+
     (step==='discover'?discovery():step==='presets'?presets():step==='prefs'?travel.preferences():itinerary())+'</div>'
+   if(step==='trip')watchSignals()
    if(step==='prefs')travel.syncGuide()
    const el=$('.note')||(focus&&$(focus))
    if(el)el.scrollIntoView({block:'nearest'})
@@ -369,11 +411,7 @@ function journal(cat) {
      if(problems.length){notice=problems.join(' ');return show()}
      generate();expanded=0;return show('trip')
    }
-   if(a==='accept'){
-     const opt=alternative(estimate())
-     if(opt){d.start=opt.days[0].day;notice='New draft date confirmed. Existing simulation reservations have not moved.'}
-     return show()
-   }
+   if(a==='accept')return acceptDate()
    if(a==='updates'){
      const {q}=estimate().days[Number(k)]
      forms[id].route=q.route
@@ -383,7 +421,7 @@ function journal(cat) {
      const est=estimate()
      if(est.connection.issues.length){notice=est.connection.issues.join(' ');return show()}
      const {q}=est.days[Number(k)]
-     id='A';forms.A={...q,money:Math.max(0,Math.floor(d.budget-est.inter.total)),flex:d.flex?1:0};day=q.day
+     id='A';forms.A=pricedTrip(est,Number(k));day=q.day
      return launch('plan')
    }
    if(['lock','up','down','remove','add','replace','regen'].includes(a))return edit(a,k)
@@ -391,6 +429,7 @@ function journal(cat) {
  }
  const travel=journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,input,options,date,pretty,choices,interests})
  root.addEventListener('click',e=>{
+  if(moving){e.stopImmediatePropagation();e.preventDefault();return}
   const b=e.target.closest('button[data-j]')
   if(!b)return
   e.stopImmediatePropagation();click(b.dataset.j)
@@ -421,5 +460,17 @@ function journal(cat) {
    if(cost){d.money[cost]=el.value;expanded=+cost.split('-')[0];return show(step,'#journey'+expanded)}
    persist()
  },true)
- return {home:travel.home,resume:()=>show('trip'),refresh:()=>{if(screen==='journal'&&step==='trip'&&!main.contains(document.activeElement))show(step,'keep')}}
+ function checkSwitch(q){
+   if(!q.quote||!d.plan.length)return null
+   const est=estimate(),i=est.days.findIndex(a=>a.check&&a.q.route===q.route)
+   if(i<0)return null
+   const delta=q.day-est.days[i].q.day
+   if(!delta)return null
+   const next=estimate(delta)
+   if(Math.abs(delta)>d.flex||next.connection.issues.length||next.connection.missing||next.days.some(a=>!a.check||a.check.issue)||next.total>d.budget||!sameJourney(next.days[i].q,q)){
+     throw Error('Review the dates, budget and connections in My draft before switching.')
+   }
+   return ()=>{d.start=next.days[0].day;persist();travel.updateEntry()}
+ }
+ return {checkSwitch,home:travel.home,resume:()=>show('trip'),refresh:()=>{if(screen==='journal'&&step==='trip'&&!main.contains(document.activeElement))show(step,'keep')}}
 }

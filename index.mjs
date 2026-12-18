@@ -23,7 +23,8 @@ function winter(){
  let local=d===25&&event===4?5:3
  let rush=d===25&&event===1?2:0
  let out=10-local-outward-used-rush,back=10-local-inward-returning-rush
- let stay=cfg.room[d-25]*Math.ceil(q.people/4),cost=stay+(q.shared?0:cfg.fare)
+ const stay=q.quote?.stay??cfg.room[d-25]*Math.ceil(q.people/4)
+ const cost=stay+(q.quote?.ride??(q.shared?0:cfg.fare))+(q.quote?.extra??0)
  const capacity=q.shared?(out<0||back<0?'Traffic exceeds road capacity':sharedOut<q.people?'Not enough outward seats':sharedBack<q.people?'Not enough return seats':''):(out<=0?'Outbound full':back<=0?'Return full':'')
  let issue=d===25&&event===2&&q.back>=15&&q.back<18?'Return closed · '+cfg.stops[2]+' to '+cfg.stops[1]+', 3–6 pm':d===25&&event===3?'Report expired · needs confirmation':capacity||(cost>q.money?'Over budget':'')
  return {event,local,cost,stay,out,back,sharedOut,sharedBack,issue,day:d}
@@ -38,9 +39,11 @@ function winter(){
  if(a.kind==='cancel'){delete t.plans[a.id];return t}
  let q=a.q
  if(a.kind!=='save'||(q?.shared!==undefined&&typeof q.shared!=='boolean')||![25,26].includes(q?.day)||![9,10].includes(q.start)||![14,16,18].includes(q.back)||![1,2,3,4,5,6].includes(q.people)||!Number.isSafeInteger(q.money)||q.money<0)throw Error('Check trip details')
+ const quote=q.quote
+ if(quote!==undefined&&(!quote||typeof quote.partial!=='boolean'||![quote.extra,quote.stay??0,quote.ride??0].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=1e12)))throw Error('Check group expenses')
  let r=check(s,a.id,q,q.day)
  if(r.issue)throw Error(r.issue)
- t.plans[a.id]={route:q.route??0,day:q.day,start:q.start,back:q.back,money:q.money,people:q.people,shared:!!q.shared}
+ t.plans[a.id]={route:q.route??0,day:q.day,start:q.start,back:q.back,money:q.money,people:q.people,shared:!!q.shared,...(quote?{quote:{extra:quote.extra,stay:quote.stay??null,ride:quote.ride??null,partial:quote.partial}}:{})}
  return t
  }
  function replay(n){
@@ -93,6 +96,12 @@ function test(){
  assert(K.check({...s,event:3},'B',shared,25).issue.startsWith('Report'))
  assert(K.check({...s,event:4},'B',shared,25).issue.includes('capacity'))
  reject({...save,id:'B',rev:1,q:{...q,shared:1}})
+ const costed={...q,quote:{extra:900,partial:true}}
+ assert(K.check(s,'A',costed,25).cost===8300)
+ reject({...save,rev:1,q:costed})
+ reject({...save,rev:1,q:{...costed,quote:{extra:-1,partial:true}}})
+ const switched=K.apply(closed,{...save,rev:2,q:{...costed,day:26}})
+ assert(K.check(switched,'A',switched.plans.A,26).cost===6800)
  return 'PASS'
 }
 const html=String.raw`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>PAHAAR · The way home</title><style>body{margin:0;background:#0b202b}#pa .map a{color:var(--ice);text-underline-offset:4px}
@@ -272,7 +281,45 @@ async function reports(i,post){
  }catch{feeds[i]={...feeds[i],error:true};notices[i]=post?'Could not confirm submission. Refresh before retrying.':'Report feed unavailable.'}
  finally{loading[i]=false;paintLive(i)}
 }
+// Current observations are independent of the dated simulation. Update only
+// the advisory, so an arriving report never discards an edit or steals focus.
+function advisory(i){
+ return '<div class="signal" data-signal="'+i+'" role="status" aria-live="polite"></div>'
+}
+function paintSignals(i){
+ const now=Date.now(), w=weatherCache[i], f=feeds[i]
+ const fresh=w&&!w.error&&Math.abs(now-w.time*1000)<3600000
+ const latest=f&&!f.error&&now-f.checked<90000
+ const reports=(f?.items||[]).filter(x=>f.now+now-f.checked-x.time<3600000)
+ const signals=[]
+ if(fresh&&w.snowfall>0)signals.push('Snowfall · '+w.snowfall+' cm in model interval')
+ if(fresh&&w.visibility<1000)signals.push('Visibility · '+w.visibility+' m')
+ const conditions=fresh?'Open-Meteo · '+ist(w.time*1000):w?'Weather stale or unavailable':'Checking weather…'
+ const observations=reports.slice(0,2).map(x=>observation[x.kind]+' · '+segment(i,x.leg)+' · '+ist(x.time)).join(' / ')
+ for(const el of main.querySelectorAll('[data-signal="'+i+'"]')){
+   const warning=signals.length||reports.length
+   const title=warning?'Review your return journey.':'Road status unconfirmed.'
+   const lines=['Current conditions · '+K.routes[i].stops[2],title,...signals,conditions]
+   if(observations)lines.push('Unverified reports · '+observations)
+   if(!latest)lines.push(f?'Report feed unavailable or outdated':'Checking reports…')
+   if(warning)lines.push('Check with local authorities before travel. This alert does not establish a closure.')
+   const key=lines.join('\n')
+   if(el.dataset.reading===key)continue
+   el.dataset.reading=key
+   el.classList.toggle('attention',!!warning)
+   el.replaceChildren(...lines.map((text,i)=>{const n=document.createElement(i===1?'strong':'small');n.textContent=text;return n}))
+ }
+}
+function watchSignals(){
+ if(document.hidden)return
+ for(const i of new Set([...main.querySelectorAll('[data-signal]')].map(el=>Number(el.dataset.signal)))){
+   paintSignals(i)
+   weather(i,false)
+   if(!feeds[i]?.checked||Date.now()-feeds[i].checked>=29000)reports(i)
+ }
+}
 function paintLive(i){
+ paintSignals(i)
  if(screen!=='live'||activeRoute()!==i)return
  const box=main.querySelector('#observations')
  if(!box)return
@@ -297,7 +344,8 @@ function paintLive(i){
  main.querySelector('[data-x="sendReport"]').disabled=!!loading[i]
 }
 function updateLive(force=false){
- if(screen!=='live'||document.hidden)return
+ if(screen!=='live')return watchSignals()
+ if(document.hidden)return
  const i=activeRoute()
  paintLive(i)
  weather(i,force)
@@ -307,7 +355,7 @@ setInterval(()=>updateLive(),15000)
 document.addEventListener('visibilitychange',()=>updateLive())
 function liveView(destination,stops){
  const i=activeRoute()
- main.innerHTML='<div class="dis">Live updates · Community reports are unverified</div><div class="bar">'+btn('home','PAHAAR','word')+destination+btn('plan','Trip simulation →')+'</div><div class="desk"><aside>'+
+ main.innerHTML=disc+'<div class="bar">'+btn('home','PAHAAR','word')+destination+btn('plan','Trip simulation →')+'</div><div class="desk"><aside>'+
  tag('Report from the road')+'<h3>What did you see?</h3><p>Only report recent first-hand observations when parked. Your report is visible to everyone on this route for one hour.</p>'+
  '<label>Road section<select id="section">'+[0,1].map(j=>'<option value="'+j+'">'+segment(i,j)+'</option>').join('')+'</select></label><br><label>Observation<select id="kind">'+observation.map((v,j)=>'<option value="'+j+'">'+v+'</option>').join('')+'</select></label><br>'+
  btn('sendReport','Share observation →','primary')+'<p id="feedback" role="status"></p><small>No name or device location requested.</small></aside>'+
@@ -326,19 +374,19 @@ if(screen==='replay')return
 if(screen==='home'){if(!main.querySelector('#searchTrip'))main.innerHTML=book.home();return}
 let q=forms[id],p=state.plans[id],lab=screen==='lab',r=K.check(state,id,q,day),closed=r.issue.startsWith('Return closed'),old=r.issue.startsWith('Report'),other=51-q.day
 let cfg=K.routes[q.route],stops=cfg.stops
-let same=p&&!!q.shared===!!p.shared&&p.route===q.route&&['day','start','back','people','money'].every(k=>p[k]===(k==='day'?day:q[k]))
+let same=p&&JSON.stringify(p.quote)===JSON.stringify(q.quote)&&!!q.shared===!!p.shared&&p.route===q.route&&['day','start','back','people','money'].every(k=>p[k]===(k==='day'?day:q[k]))
 function field(k,title,opts){return '<label>'+title+'<select data-key="'+k+'">'+opts.map(([v,t])=>'<option value="'+v+'" '+(q[k]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'}
 function option(d){
 let o=K.check(state,id,q,d),diff=K.check(state,id,q,q.day).cost-o.cost
-return btn('pick'+d,row((day===d?'✓ ':'')+d+' Dec','<b>'+rs(o.cost)+(q.shared?' stay':'')+'</b>')+'<small>'+ (o.issue||'Available in model')+'</small>'+(diff?'<small>One day '+(diff>0?'later · Save ':'earlier · Add ')+rs(Math.abs(diff))+' · same times</small>':''),'option '+(day===d?'sel':''))}
+return btn('pick'+d,row((day===d?'✓ ':'')+d+' Dec','<b>'+rs(o.cost)+(q.quote?.partial?' known':q.shared&&!q.quote?' stay':'')+'</b>')+'<small>'+ (o.issue||'Available in model')+'</small>'+(diff?'<small>One day '+(diff>0?'later · Save ':'earlier · Add ')+rs(Math.abs(diff))+' · same times</small>':''),'option '+(day===d?'sel':''))}
 let select=row(...['A','B'].map(k=>btn(k,'Family '+k,'tab '+(k===id?'sel':''))))
 let destination='<div class="dest">'+field('route','Winter trip',K.routes.map((v,i)=>[i,v.stops[0]+' → '+v.stops[2]]))+'</div>'
 if(screen==='live')return liveView(destination,stops)
 let sharedSwitch=row(btn('car','One car','tab '+(!q.shared?'sel':'')),btn('shared','Shared shuttle','tab '+(q.shared?'sel':'')))
-let form='<h3>Your snow day</h3>'+sharedSwitch+'<div class="fields">'+field('day','Requested date',[[25,'25 Dec'],[26,'26 Dec']])+field('people','Travellers',[1,2,3,4,5,6].map(v=>[v,v]))+field('start','Leave '+stops[0],[[9,'09:00'],[10,'10:00']])+field('back','Leave '+stops[2],[[14,'14:00'],[16,'16:00'],[18,'18:00']])+field('flex','Date flexibility',[[1,'± 1 day'],[0,'Fixed date']])+'<label>Budget (₹)<input required type="number" data-key="money" min="0" max="9999999" value="'+q.money+'"></label></div><small>'+(q.shared?'Shuttle fare unknown · Stay only':'One car')+' · One night · Four guests per room. Meals and travel to '+stops[0]+' excluded.</small><div class="rule">'+tag('Compare trips')+option(q.day)+(q.flex?option(other):'')+'</div>'
+let form='<h3>Your snow day</h3>'+sharedSwitch+'<div class="fields">'+field('day','Requested date',[[25,'25 Dec'],[26,'26 Dec']])+field('people','Travellers',[1,2,3,4,5,6].map(v=>[v,v]))+field('start','Leave '+stops[0],[[9,'09:00'],[10,'10:00']])+field('back','Leave '+stops[2],[[14,'14:00'],[16,'16:00'],[18,'18:00']])+field('flex','Date flexibility',[[1,'± 1 day'],[0,'Fixed date']])+'<label>Budget (₹)<input required type="number" data-key="money" min="0" max="99999999" value="'+q.money+'"></label></div><small>'+(q.quote?'Journal group total · '+(q.quote.partial?'Unknown costs excluded.':'All entered categories included.')+' Edit fares and travellers in My draft.':(q.shared?'Shuttle fare unknown · Stay only':'One car')+' · One night · Four guests per room. Meals and travel to '+stops[0]+' excluded.')+'</small><div class="rule">'+tag('Compare trips')+option(q.day)+(q.flex?option(other):'')+'</div>'
 let saveInfo=Object.entries(state.plans).filter(([k])=>lab||k===id).map(([k,t])=>'<div class="rule"><b>Family '+k+' · '+t.day+' Dec saved · '+(t.shared?'Shuttle · ':'')+K.routes[t.route??0].stops[2]+'</b><small>'+t.start+':00 → '+t.back+':00 · '+(K.check(state,k,t,t.day).issue?'Affected · '+K.check(state,k,t,t.day).issue:'Both legs available')+'</small>'+(k===id?btn('cancel','Remove plan'):'')+'</div>').join('')
 let sim='<h3>Change the road</h3><small>Choose a scenario for 25 December. Applies to this route only.</small><div class="events">'+events.map((v,i)=>btn('weather'+i,v,r.event===i?'sel':'')).join('')+'</div>'+btn('reset','Reset scenario ↺')
-let message=closed?'Return road closed.':old?'Return unconfirmed.':r.issue?r.issue+'.':'A return fits at '+q.back+':00.'
+let message=closed?'Return road closed.':old?'Return unconfirmed.':r.issue?r.issue+'.':'Simulation · return fits at '+q.back+':00.'
 let hint=closed?'The '+stops[2]+'–'+stops[1]+' road closes from 15:00 to 18:00. Your morning route stays open.':old?'The last report has expired. Wait for a new report before planning this journey.':r.issue==='Over budget'?'This trip exceeds your limit by '+rs(r.cost-q.money)+'.':r.issue?'There is no visitor space left in this window.':'Both legs fit the simulated capacity. Conditions may change.'
 let z=K.replay(n)
 function units(type,count){
@@ -348,17 +396,21 @@ return '<div class="rule">'+row(type,'<b>'+free+' free · '+local+' local</b>')+
 let stats=units('Outward',r.out-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.start===q.start?1:0))+(closed||old?'<p class="rule">Return · '+(closed?'Closed to all traffic':'Capacity unconfirmed')+'</p>':units('Return',r.back-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.back===q.back?1:0)))+'<small>Visitor capacity · Hatched for local demand including 3 reserved places. Solid · visitors. Outline · remaining. Restrictions override every slot.</small><div class="rule">'+tag('Modelled outcomes · separate replay')+'<p>12 visitors and 3 local cars request 10 places. Five visitors can change days.</p><label>Accepting another day · '+n+' of 5<input type="range" min="0" max="5" data-move="1" value="'+n+'"></label>'+row('<span>25 Dec · '+z.load[0]+'/10</span>','<span>26 Dec · '+z.load[1]+'/10</span>','<span>'+z.miss+' unresolved</span>')+'</div>'
 let alt=q.flex&&day===q.day?btn('pick'+other,'Compare another day →','primary'):btn('edit','Change preferences →','primary')
 let action=r.issue?alt:same?'<b>✓ Demo plan saved</b>':btn('save',p?'Switch demo plan →':'Save demo plan →','primary',busy||offline)
-let board=(lab?'<div class="compact">'+field('scenario','25 Dec simulation',events.map((v,i)=>[i,v])).replace(/ selected/g,'').replace('value="'+r.event+'"','value="'+r.event+'" selected')+'</div>':'')+tag('VAAPSI &nbsp; / &nbsp; '+day+' December 2026')+'<h2 class="'+(closed?'bad':old?'old':'')+'" tabindex="-1">'+message+'</h2><p>'+hint+'</p><small>Demo road desk · '+(old?'Expired at 07:45':r.event?'Updated 08:10':'Updated 08:00')+' IST</small>'+
+let board=(lab?'<div class="compact">'+field('scenario','25 Dec simulation',events.map((v,i)=>[i,v])).replace(/ selected/g,'').replace('value="'+r.event+'"','value="'+r.event+'" selected')+'</div>':'')+tag('VAAPSI &nbsp; / &nbsp; '+day+' December 2026')+'<h2 class="'+(closed?'bad':old?'old':'')+'" tabindex="-1">'+message+'</h2><p>'+hint+'</p>'+advisory(q.route)+'<small>Demo road desk · '+(old?'Expired at 07:45':r.event?'Updated 08:10':'Updated 08:00')+' IST</small>'+
 '<div role="status">'+(offline?'Offline · saving paused. '+btn('retry','Retry'):msg)+'</div>'+
-(!lab?'<div class="rule">'+row('<div><b class="data">'+rs(r.cost)+'</b><small>'+(q.shared?'Stay only · Fare unknown':rs(r.stay)+' stay + '+rs(cfg.fare)+' travel')+'</small></div>',action)+'</div>':'')+
+(!lab?'<div class="rule">'+row('<div><b class="data">'+rs(r.cost)+'</b><small>'+(q.quote?(q.quote.partial?'Known group costs · partial':'Group total'):q.shared?'Stay only · Fare unknown':rs(r.stay)+' stay + '+rs(cfg.fare)+' travel')+'</small></div>',action)+'</div>':'')+
 route(closed,old,stops)+(q.shared?'<p class="ice">Shared shuttle · '+(closed||old?'Unavailable':r.sharedOut+' outward / '+r.sharedBack+' return seats')+'</p><small>One six-seat vehicle already in the model. No extra car in either direction.</small>':'')+row('<span class="ice">→ Out &nbsp; '+q.start+':00 · '+Math.max(0,r.out)+' car slots</span>','<span>← Back &nbsp; '+q.back+':00 · '+(closed?'Closed':old?'Unknown':Math.max(0,r.back)+' car slots')+'</span>')+
 (lab?stats:'<small class="rule">Trip capacity includes your own saved place. One-hour windows · 3 places protected for local travel.</small>')
 main.innerHTML=disc+'<div class="bar">'+btn('home','PAHAAR','word')+destination+'<button data-j="resume">My draft</button>'+btn('live','Live updates')+btn(lab?'plan':'lab',lab?'← Trip planner':'Simulation →')+'</div><div class="desk"><aside>'+select+(lab?sim:form)+saveInfo+'</aside><section class="map">'+board+'</section></div>'
+watchSignals()
 }
 async function run(a){
 if(busy||offline)return
+let syncDraft
+try{if(a.kind==='save'&&a.id==='A')syncDraft=book.checkSwitch(a.q)}
+catch(e){msg=e.message;render();return}
 busy=true
-try{state=await commit({...a,route:forms[id].route,rev:state.rev});msg=a.kind==='save'?'Saved for family '+id+'.':a.kind==='reset'?'Scenario cleared.':'Updated.'}
+try{state=await commit({...a,route:forms[id].route,rev:state.rev});syncDraft?.();msg=a.kind==='save'?'Saved for family '+id+'.':a.kind==='reset'?'Scenario cleared.':'Updated.'}
 catch{msg='Update failed. Check the latest availability.'}
 busy=false;render();main.querySelector('h2')?.focus()
 }
@@ -376,6 +428,7 @@ let k=e.target.dataset.key
 if(!k&&!e.target.dataset.move)return
 if(k==='money')return
 if(k==='scenario'){day=25;return run({kind:'weather',event:Number(e.target.value)})}
+if(k&&['people','route'].includes(k)&&forms[id].quote){delete forms[id].quote;msg='Standalone simulation · journal expenses detached.';forms[id][k]=Number(e.target.value);day=forms[id].day;render();return}
 if(k){if(!e.target.checkValidity()){e.target.reportValidity();return}forms[id][k]=Number(e.target.value);day=forms[id].day}
 if(e.target.dataset.move)n=Number(e.target.value)
 msg='';render()
@@ -385,7 +438,9 @@ root.addEventListener('click',e=>{
 let x=e.target.closest('button')?.dataset.x
 if(!x||busy)return
 msg=''
-if(x==='car'||x==='shared'){forms[id].shared=x==='shared';render();return}
+if(x==='car'||x==='shared'){
+ if(forms[id].quote&&forms[id].shared!==(x==='shared')){msg='Change local travel in My draft to recalculate your trip.';render();return}
+ forms[id].shared=x==='shared';render();return}
 if(x==='sendReport')return reports(activeRoute(),{leg:Number(main.querySelector('#section').value),kind:Number(main.querySelector('#kind').value)})
 if(x==='sync'){notices[activeRoute()]='';return updateLive(true)}
 if(x==='live'||x==='lab'||x==='home'||x==='plan')screen=x
