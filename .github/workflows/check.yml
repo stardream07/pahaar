@@ -1,0 +1,28 @@
+name: PAHAAR checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node index.mjs --test
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise planner and capture four screen sizes
+        run: |
+          node index.mjs --local &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3030/ -o /dev/null
+          node audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pahaar-screenshots
+          path: screenshots/
+          retention-days: 7
