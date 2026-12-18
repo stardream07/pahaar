@@ -1,0 +1,187 @@
+/* First light — a through ticket from home to the hills. */
+#pa .door.firstlight{padding:104px 6% 106px;min-height:max(620px,100svh);background:linear-gradient(90deg,#041925bf,transparent 76%),linear-gradient(#051b2966,transparent 23%,transparent 74%,#061822b0);box-shadow:none}
+#pa .ridgehead,#pa .edge{position:absolute;left:6%;width:88%;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:1}
+#pa .ridgehead{top:4%}
+#pa .ridgehead nav,#pa .brand,#pa .ridgehead button,#pa .edge button,#pa button.write,#pa .ticket .primary{display:inline-flex;align-items:center;gap:10px}
+#pa .ridgehead nav{gap:32px}
+#pa .ridgehead button,#pa .edge button{font-size:14px;font-weight:650;text-shadow:0 1px 6px #071823}
+#pa .brand{font-size:22px;letter-spacing:.32em;font-weight:700;gap:15px}
+#pa .brand svg{color:var(--peach)}
+#pa .beacon{width:7px;height:7px;border-radius:50%;background:var(--ice);box-shadow:0 0 0 4px #8ad9fa33}
+#pa .edge{bottom:2.6%;font-size:13px;letter-spacing:.01em}
+#pa .edge i{width:0;height:0;border:5px solid transparent;border-left:9px solid var(--peach);border-right:0}
+#pa .departure{position:relative;width:min(740px,100%);z-index:2;margin-top:2vh}
+#pa .stamp{font-size:11.5px;font-weight:700;letter-spacing:.235em;color:#ffdbb9;display:flex;gap:15px;align-items:center}
+#pa .stamp::before{content:"";display:block;width:32px;height:1px;background:var(--peach)}
+#pa .firstlight h1{font-size:clamp(54px,5.48vw,89px);margin:22px 0 38px;line-height:1.035;letter-spacing:-.051em;text-shadow:0 3px 18px #07172744}
+#pa .firstlight h1 em{color:#ffd1a5}
+#pa .ticket{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) auto;align-items:center;background:var(--snow);color:var(--pine);padding:9px 9px 9px 2px;border-radius:5px;max-width:705px}
+#pa .stopbox{position:relative;padding:2px 19px;min-width:0}
+#pa .stopbox label{display:flex;align-items:center;gap:9px;cursor:text;color:#365966;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+#pa .stopbox input{min-height:32px;font-weight:650;font-size:17px;cursor:text;border:0;padding-left:29px;text-overflow:ellipsis}
+#pa .stopbox input::placeholder{opacity:1;color:#39505a;font-weight:500}
+#pa .stopbox input:focus-visible{outline:0;box-shadow:0 2px #245163}
+#pa .joiner{font-size:23px;color:#4b6872;justify-self:center}
+#pa .ticket .journeyGo{min-height:64px;padding:0 26px;gap:20px;justify-content:center;font-size:17px;border-radius:3px}
+#pa .ticket button:focus-visible{outline-color:var(--slate)}
+#pa .primary:hover{background:#ffce9f;text-decoration:none}
+#pa .firstlight .paths{margin-top:15px;gap:0 26px}
+#pa .firstlight .paths button{font-size:15px;line-height:1.35;text-shadow:0 1px 5px #041826}
+#pa .paths button:first-child{font-weight:650}
+#pa #directions-error:not(:empty){background:var(--pine);padding:11px 15px;max-width:705px;color:var(--amber)}
+#pa .picker{position:absolute;top:calc(100% + 14px);left:0;z-index:4;width:max(100%,300px);max-height:min(285px,34svh);overflow-y:auto;overscroll-behavior:contain;background:var(--snow);border-radius:4px;box-shadow:0 8px 22px #07172340;padding:6px}
+#pa .picker.above{top:auto;bottom:calc(100% + 14px)}
+#pa .picker button{display:flex;align-items:center;gap:15px;text-align:left;width:100%;font-size:16px;font-weight:650;line-height:1.28;padding:10px 14px;overflow-wrap:anywhere}
+#pa .picker button svg{flex:none}
+#pa .picker button small{font-size:13px;font-weight:400}
+#pa .picker button[aria-selected=true],#pa .picker button:hover{background:#dbe6e5;text-decoration:none}
+#pa .picker p{padding:10px}
+@media(max-width:1050px){
+ #pa .departure{width:min(680px,100%)}
+ #pa .stopbox{padding:2px 12px}
+ #pa .ticket .journeyGo{padding:0 20px}
+}
+@media(max-width:780px){
+ #pa .door.firstlight{padding:102px 5% 88px;justify-content:center;min-height:max(650px,100svh);background:linear-gradient(#04172394,transparent 17%,#071a2885 37%,#071a286b 69%,transparent 85%,#071b28dc)}
+ #pa .ridgehead,#pa .edge{left:5%;width:90%}
+ #pa .ridgehead{top:2%}
+ #pa .ridgehead nav{gap:19px}
+ #pa .brand{font-size:17px;gap:8px;letter-spacing:.22em}
+ #pa .brand svg{width:35px}
+ #pa .ridgehead button,#pa .edge button{font-size:13px;gap:6px}
+ #pa .ridgehead button svg{display:none}
+ #pa .beacon{width:5px;height:5px}
+ #pa .departure{width:min(510px,100%);margin:0 auto}
+ #pa .firstlight h1{font-size:min(9.3vw,56px);margin:14px 0 24px;letter-spacing:-.043em}
+ #pa .stamp{font-size:10px;letter-spacing:.17em}
+ #pa .ticket{grid-template-columns:1fr;padding:5px 10px 10px}
+ #pa .joiner{display:none}
+ #pa .stopbox{padding:8px 6px}
+ #pa .stopbox:first-child{border-bottom:1px solid #95a7ad8c}
+ #pa .stopbox input{font-size:16px;min-height:29px}
+ #pa .stopbox label{font-size:11px}
+ #pa .stopbox label svg{height:17px}
+ #pa .ticket .journeyGo{min-height:48px;font-size:16px}
+ #pa .firstlight .paths{justify-content:space-between;margin-top:6px;gap:0}
+ #pa .firstlight .paths button{font-size:13px}
+ #pa .picker{width:calc(100% + 16px);left:-8px;max-height:216px;top:100%}
+ #pa .picker.above{bottom:100%}
+ #pa .edge{bottom:1.8%;flex-direction:column-reverse;gap:0;font-size:11.5px;text-align:center}
+}
+@media(max-width:420px){
+ #pa .brand{font-size:15px}
+ #pa .ridgehead nav{gap:13px}
+ #pa .firstlight h1{font-size:9.7vw}
+ #pa .edge,#pa .ridgehead button{font-size:11.5px}
+ #pa .firstlight .paths button{font-size:12px}
+}
+@media(max-width:355px){#pa .brand svg{display:none}#pa .firstlight .paths{justify-content:center}}
+/* Inside the journal. */
+#pa .journal .paper{padding:clamp(26px,3.8vw,72px) clamp(28px,5vw,86px)}
+#pa .journal .paper:has(#find){padding-top:36px}
+#pa .journal input:not([type=checkbox]){cursor:text}
+#pa .journal select,#pa .journal input:not([type=checkbox]){font-size:16px;font-weight:650}
+#pa .journal .paper h2{margin-bottom:22px}
+#pa .journal .paper h3{font-size:clamp(26px,2.15vw,36px);margin:22px 0 12px}
+#pa .journal .paper label,#pa .selected small{font-size:13px;font-weight:500;opacity:1}
+#pa .journal .paper label{margin:10px 0}
+#pa .journal .selected{margin:10px 0}
+#pa .selected button{font-weight:650;border-bottom:1px solid #203c4a66;width:100%;text-align:left;padding:6px 2px}
+#pa .stopsLine{font-size:14px;border-bottom:1px dashed #73909c99;padding-bottom:6px}
+#pa .stopsLine button,#pa .via button,#pa .tools button,#pa .tripLinks a,#pa .returnHome button,#pa .warning button{font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#pa .stopsLine button{margin-left:13px}
+#pa .paper .via button{color:#114e60}
+#pa .journal .modes{display:flex;gap:2px;border-bottom:1px solid #849da3}
+#pa .modes button{font-size:15px;flex:1;font-weight:650;border-bottom:3px solid transparent}
+#pa .modes button[aria-pressed=true]{border-color:var(--pine);background:#e5e8e3}
+#pa .journal #transportFields details{margin:0;border-top:0}
+#pa .journal .via{font-size:14px}
+#pa .journal details+details{border-top:0;margin:0}
+#pa .journal details[open]{padding-bottom:15px}
+#pa .paper .write{margin:24px 0 0;gap:22px;justify-content:center}
+#pa .journal .ticketSide{background:var(--pine);padding:0}
+#pa .journal .stub{position:sticky;top:32px}
+#pa .journal .trainArt{height:clamp(158px,24vh,380px);background:url('./train.webp') 67% 57% / cover no-repeat}
+#pa .counterfoil{padding:clamp(30px,3.1vw,60px) clamp(30px,4vw,70px)}
+#pa .counterfoil h2{font-size:clamp(33px,3.5vw,63px)}
+#pa .counterfoil h2 em{color:var(--peach);font-style:normal}
+#pa .viaLine{list-style:none;margin:26px 0;padding:0}
+#pa .viaLine li{position:relative;padding:0 0 20px 28px}
+#pa .viaLine li:before{content:"";position:absolute;top:7px;left:0;width:8px;height:8px;border-radius:50%;background:var(--pine);border:2px solid var(--ice);z-index:1}
+#pa .viaLine li:last-child{padding-bottom:0}
+#pa .viaLine li:last-child:before{background:var(--peach);border-color:var(--peach)}
+#pa .viaLine li:not(:last-child):after{content:"";height:100%;position:absolute;top:9px;left:5px;border-right:1px dashed var(--ice)}
+#pa .viaLine b{font-weight:600;font-size:19px}
+#pa .tripLinks,#pa .tools{display:flex;gap:2px 18px;flex-wrap:wrap;align-items:center}
+#pa .tripLinks a{color:inherit;min-height:42px;padding:11px 0}
+#pa .counterfoil .tripLinks a{color:var(--ice)}
+#pa .pages{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#pa .pages .ink{background:linear-gradient(transparent,#0b202b 234px),url('./train.webp') 72% top/auto 240px no-repeat,var(--pine);padding:178px clamp(26px,4vw,72px) 40px}
+#pa .journal .ledger{position:static}
+#pa .charges{margin:20px 0;border-block:1px solid #78929b7a;padding:18px 0 0}
+#pa .charges .line{align-items:start;margin:11px 0;gap:0 14px}
+#pa .charges button,#pa .impact button{font-size:14px;color:var(--peach);font-weight:650}
+#pa .journal .ink .ledger .primary{display:block}
+#pa .passHead h2 em{font-style:normal;color:#346678}
+#pa .intercity,#pa .returnHome{border-top:1px solid #83929b70;margin-top:20px;padding:25px 0 0}
+#pa .pages .paper .intercity h3{margin:14px 0}
+#pa .warning{padding:17px 22px;background:#f8e0bf;margin:22px 0;border-left:3px solid #9b551f}
+#pa .impact{margin-bottom:18px}
+#pa .pages .check{padding:clamp(18px,2.3vw,38px)}
+#pa .impact .units{margin:18px 0 10px}
+#pa .impact .units i{height:16px}
+#pa .journal .paper .check h3{font-size:27px;line-height:1.1}
+#pa .journal .check .primary{font-size:15px;display:block}
+#pa .journal .paper .slot small{font-size:13px}
+#pa .paper .slot small:first-child{font-weight:650}
+#pa .paper .slot div small{margin-top:5px}
+#pa .paper .jrow button:focus-visible{outline-offset:0}
+#pa .journal [hidden]{display:none}
+#pa .journal .paper input[type="datetime-local"]{max-width:100%}
+#pa .journal input[type="date"],#pa .journal input[type="datetime-local"]{text-align:left;min-width:0}
+#pa .story h3{margin-top:28px}
+@media(max-width:1080px){
+ #pa .journal .paper{padding:35px 30px}
+ #pa .counterfoil{padding:32px}
+ #pa .ticketSide .stub{position:static}
+}
+@media(max-width:820px){
+ #pa .journal .paper,#pa .counterfoil,#pa .pages .ink{padding:26px 5.5% 32px}
+ #pa .pages .ink{padding-top:177px}
+ #pa .journal .ticketSide{display:none}
+ #pa .journal #details:before{content:"";display:block;height:clamp(100px,27vw,170px);margin:-26px -6.2% 24px;background:url('./train.webp') 72% center/cover}
+ #pa .paper .write{width:100%}
+ #pa .journal .paper h2{font-size:36px;margin:9px 0 14px}
+ #pa .journal .paper .checks label{margin:0}
+ #pa .journal .paper label,#pa .selected small{font-size:12.5px}
+ #pa .journal .paper .slot{padding:10px 0}
+ #pa .journal .paper .slot>small{margin-bottom:5px}
+ #pa .journal .slot>div{font-size:15px}
+ #pa .check .primary{width:100%}
+ #pa .journal .twins{column-gap:14px}
+ #pa .tools button,#pa .tripLinks a{font-size:13px}
+ #pa .journal .modes button{font-size:14px}
+ #pa .bar button{font-size:13px}
+ #pa .bar{gap:4px 10px;justify-content:space-between}
+ #pa .bar .word{letter-spacing:.14em}
+ #pa .journal .story{padding:25px 6%}
+ #pa .journal .paper .check h3{font-size:25px}
+ #pa .journal .paper .check{padding:16px}
+}
+@media(max-width:450px){
+ #pa .bar button{font-size:12px}
+ #pa .bar .word{font-size:13px}
+ #pa .bar{gap:0 6px}
+ #pa .dis{font-size:11.5px;padding:8px 0}
+ #pa .journal .paper label,#pa .selected small{font-size:12px}
+ #pa .journal .paper input,#pa .journal .paper select{font-size:15px}
+}
+@media print{
+ #pa,#pa .pages .ink,#pa .journal .check,#pa .pages .paper{background:white;color:#122d3a}
+ #pa .pages{display:block}
+ #pa .pages .ink,#pa .pages .paper{padding:0}
+ #pa .bar,#pa button,#pa details,#pa .tools,#pa .tripLinks,#pa .route,#pa .railway,#pa .impact .units{display:none!important}
+ #pa .journal .tag,#pa .dis{color:#122d3a;background:white;position:static}
+ #pa .journal article,#pa .returnHome{break-inside:avoid}
+ #pa .journal .check{padding:0}
+}
