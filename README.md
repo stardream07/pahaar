@@ -15,15 +15,15 @@ node index.mjs --test
 node index.mjs --local
 ```
 
-Open http://127.0.0.1:3030/ and select **Plan my trip**. To share the simulation across two tabs, copy the full address including the generated hash. Each room keeps its plans in memory until the server stops. A new hash starts a separate room.
+Open http://127.0.0.1:3030/ and enter an Indian departure town and a Himachal destination, then choose **Plan trip**. To share the simulation across two tabs, copy the full address including the generated hash. Each room keeps its plans in memory until the server stops. A new hash starts a separate room.
 
 ## Plan across Himachal Pradesh
 
-Choose **Build my own trip** or **Explore popular itineraries**. Search by alias and district, select stops, then personalise the route. Open a day's editor to lock, reorder or regenerate stops and fill missing expense categories. My draft uses local browser storage. It is separate from the shared demo room.
+Choose **Browse all 175 places** or **Explore popular itineraries** for multi-stop plans. Search by alias and district, select stops, then personalise the route. Open a day's editor to lock, reorder or regenerate stops and fill missing expense categories. My draft uses local browser storage. It is separate from the shared demo room.
 
 The supplied `pahaar-himachal.json` catalogue drives the journal. Place source links identify destinations only. Tags guide suggestions. Manual-only and custom stops require explicit selection. A route drawing is schematic. Check all access, timing, prices and transfers independently.
 
-Simulation coverage is limited to the three pilot round trips by car, on 25 and 26 December 2026. Other days and routes can be drafted without invented travel times or rates. The Christmas demo uses an isolated room, submits two competing saves, triggers a disruption and waits for confirmation before moving the winner.
+Simulation coverage is limited to the three pilot round trips by car or shared shuttle, on 25 and 26 December 2026. Other days and routes can be drafted without invented travel times or rates. The Christmas demo uses an isolated room, submits two competing saves, triggers a disruption and waits for confirmation before moving the winner.
 
 ## Try the return check
 
@@ -41,6 +41,16 @@ The server shares recent first-hand reports across all rooms on a route. Only th
 
 There is no official closure, traffic speed or hotel feed. Observations are unverified and do not authorize travel. The alerts work in the open live view. Add authentication, moderation, rate limits and appropriate provider agreements before public operation. Browser tests use a weather fixture and a local-only report.
 
+## Planning the whole journey
+
+Origins accept arbitrary town names across India. The offline suggestions include all 28 states and 8 union territories. The selected town, optional transfer, fares and connection times stay in the local journal. Opening a route link shares the relevant locations with the map provider. There is no automatic location tracking.
+
+The group budget combines outward and return quotes, optional station transfers and local costs. Enter fares per person for public transport and per group for taxis. Driving uses either a group total or round-trip kilometres, mileage, fuel price and tolls. Blank costs remain unknown. Connection calculations use IST, even if your device is in a different time zone. The departure you enter is from the Himachal base. Include connections to and from your station or airport.
+
+Reference times and distances come from [Shimla district](https://hpshimla.nic.in/how-to-reach/) and selected [Himachal Tourism](https://himachaltourism.gov.in/) destination tables. Each applicable estimate links to the corresponding page. They are approximate town-to-town figures, applied symmetrically for planning, and can be overridden. No road status, timetable or fare is inferred from them.
+
+In the simulation, one of the vehicles already in each traffic count is a six-seat shuttle. The same conditional save checks both seat pools and protects local vehicle space. A closure or stale report blocks new saves even when seats remain. An unpriced shuttle fare is excluded from the subtotal. The separate Christmas replay never spends the visitor's own simulation capacity.
+
 ## Browser tests
 
 With the local server running, use a second terminal.
@@ -48,7 +58,9 @@ With the local server running, use a second terminal.
 ```sh
 npm install --no-save playwright@1.56.1
 npx playwright install chromium
+node passage.test.mjs
 node journal-audit.mjs
+node journey-audit.mjs
 node audit.mjs
 ```
 

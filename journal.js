@@ -37,9 +37,9 @@ function journal(cat) {
    .sort((a,b)=>score(b,anchor)-score(a,anchor)||a.id.localeCompare(b.id))
  }
  function conflicts(){
-   const n=d.stops.length,issues=[]
+   const n=d.stops.filter(k=>!d.auto?.includes(k)||d.must.includes(k)||d.locks.includes(k)).length,issues=[]
    if(d.party==='Solo'&&d.group!==1||d.party==='Couple'&&d.group!==2)issues.push('Change group size to '+(d.party==='Solo'?1:2)+' or choose a different group type.')
-   if(get(d.base)?.manualOnly&&!d.stops.length)issues.push('Select a stop for this unverified base. It cannot be routed automatically.')
+
    if(d.exclude.includes(d.base))issues.push('Restore the starting point or change your base.')
    if(d.stops.includes(d.base))issues.push('Your starting point is already included. Remove it from the stops or change the base.')
    if(d.stops.some(k=>d.exclude.includes(k)))issues.push('Restore or remove the excluded stop before planning.')
@@ -49,10 +49,14 @@ function journal(cat) {
    return issues
  }
  function generate(){
-   let remaining=d.stops.filter(k=>!d.locks.includes(k))
+   const signature=JSON.stringify([d.party,d.tags,d.flags,d.mode,d.pace,d.days,d.base])
+   const renew=signature!==d.generatedFor
+   const auto=renew?(d.auto||[]).filter(k=>!d.must.includes(k)&&!d.locks.includes(k)):[]
+   let remaining=d.stops.filter(k=>!d.locks.includes(k)&&!auto.includes(k))
    let days=Array.from({length:d.days},(_,i)=>(d.plan[i]||[]).filter(k=>d.locks.includes(k)))
    let samePreset=d.stops.length&&d.preset&&d.plan.length===d.days&&d.plan.every(a=>a.length<=limit())&&d.plan.flat().length===d.stops.length&&d.plan.flat().every(k=>d.stops.includes(k))
-   if(samePreset)return
+   if(samePreset&&!auto.length)return
+   d.auto=[];d.generatedFor=signature
    days.forEach((list,i)=>{
      const want=Math.min(limit(),Math.ceil((remaining.length+days.slice(i).flat().length)/(days.length-i)))
      while(remaining.length&&list.length<Math.max(want,remaining.length-days.slice(i+1).reduce((s,a)=>s+limit()-a.length,0))){
@@ -62,17 +66,24 @@ function journal(cat) {
      }
    })
    days.forEach((list,i)=>{
-     if(!list.length){
+     if(!list.length&&!get(d.base).manualOnly){
        const candidates=suggestions(days[i-1]?.at(-1)||d.base,days.flat())
        const pick=candidates.find(p=>{
          const route=pairs.findIndex(([base,k])=>base===d.base&&k===p.id)
          if(route<0||!['Car','Shared'].includes(d.mode)||d.group>6||!['2026-12-25','2026-12-26'].includes(date(i)))return true
          return !K.check(state,'A',{route,start:d.out,back:d.back,people:d.group,money:d.budget,shared:d.mode==='Shared'},+date(i).slice(-2)).issue
        })
-       if(pick)list.push(pick.id)
+       if(pick){
+         list.push(pick.id);d.auto.push(pick.id)
+         // Keep a modelled excursion intact. Otherwise group by catalogue area.
+         if(!pairs.some(([base,k])=>base===d.base&&k===pick.id)){
+           const nearby=candidates.filter(p=>p.area===pick.area&&p.id!==pick.id)
+           for(const p of nearby.slice(0,limit()-1)){list.push(p.id);d.auto.push(p.id)}
+         }
+       }
      }
    })
-   d.plan=days;d.stops=days.flat();d.preset='edited';if(days.some(x=>!x.length))notice='Open days need a manually selected stop. Add one in Edit stops or change the base.'
+   d.plan=days;d.stops=days.flat();d.preset='edited';if(!get(d.base).manualOnly&&days.some(x=>!x.length))notice='Open days need a manually selected stop. Add one in Edit stops or change the base.'
  }
  function estimate(delta=0){
    const days=d.plan.map((list,i)=>{
@@ -110,12 +121,52 @@ function journal(cat) {
   return '<div class="railway" aria-label="Schematic route">'+keys.map((k,i)=>'<div><small>'+String(i+1).padStart(2,'0')+'</small><b>'+name(k)+'</b></div>').join('')+'</div><small>Schematic sequence · no distance scale</small>'
  }
 
+ function localIdea(k){
+   const personal={
+    'the-ridge':'Take a slow loop around the Ridge and frame the skyline before heading back',
+    'mall-road-shimla':'Browse local crafts along Mall Road and plan a warm lunch break',
+    'viceregal-lodge':'Look for the stonework and timber details of the former lodge',
+    'kufri':'Check snow access locally, then pick one viewpoint and agree on a return meeting point',
+    'solang-valley':'Check the return pickup first, then choose a valley viewpoint or a locally guided activity',
+    'khajjiar':'Plan a quiet circuit near the meadow edge and leave time for the ride back',
+    'old-manali':'Explore the village lanes on foot where conditions allow, keeping homes and entrances clear',
+    'hidimba-devi-temple':'Visit the temple respectfully and look for the detail in its carved wood',
+    'mcleod-ganj':'Look for Tibetan craft and pause for lunch before the return journey',
+    'st-john-in-the-wilderness':'Look at the church architecture and its setting among the deodars',
+    'kangra-art-museum':'Look for the miniature paintings and ask about their local history',
+    'jibhi-waterfall':'Check path access with your host before setting out for the falls',
+    'tirthan-valley':'Ask your host about a short riverside visit and arrange your ride back in advance'
+   }
+   return personal[k]
+ }
+ function inTown(a,i){
+    const place=get(d.base),list=a.list
+    if(!list.length||place.manualOnly||list.some(k=>get(k).manualOnly))return ''
+    const across=list.some(k=>get(k).area!==place.area)
+    const other=suggestions(d.base,d.stops).find(p=>p.area===place.area&&!p.tags.includes('hiking')&&!pairs.some(([base,k])=>base===d.base&&k===p.id))
+    if(!other||(!across&&!a.check))return ''
+    const fixed=list.some(k=>d.must.includes(k)||d.locks.includes(k))
+    const why=d.tags.find(t=>matches(other,t))
+    return '<details class="nearby"><summary>Prefer a day near '+name(d.base)+'?</summary>'+
+     '<p>'+idea(other.id,0)+'</p><small>Listed in '+esc(place.area)+'. '+(why?'Matches your interest in '+esc(why.toLowerCase())+'. ':'')+
+     'Check local access, transport and costs. This replaces the day’s stops and clears its local transfer estimate.</small>'+
+     (fixed?'<small>Keep this as a backup. Unlock or unmark essential stops to switch.</small>':button('nearby:'+i+':'+other.id,'Use this local day instead →'))+'</details>'
+ }
+ function localAction(a){
+    const manual=get(d.base).manualOnly||a.list.some(k=>get(k).manualOnly)
+    const last=get(a.list.at(-1)),where=get(d.base),source=cat.sources[last?.source||where.source]
+    return '<b>Needs confirmation</b><p>'+(manual?'This stop needs a manual access check.':'No return-capacity model for this combination.')+
+     ' Confirm the outward journey, latest pickup and route back to '+name(d.base)+' before departure.</p>'+
+     '<small>Check both directions with your operator. The simulation only covers three pilot routes on 25–26 December 2026.</small><div class="tripLinks">'+
+     (source?'<a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Regional guide ↗</a>':'')+
+     '<a target="_blank" rel="noopener noreferrer" href="https://hpsdma.hp.gov.in/">State advisories ↗</a></div>'
+ }
  function idea(k,slot){
    if(!k)return slot===2?'Return to '+name(d.base)+' and review tomorrow’s plans.':d.flags.length?'Rest break and accessible transfer check.':'Leave a buffer for weather and the return journey.'
    const p=get(k),tag=d.tags.find(t=>matches(p,t))
    const activity={Snow:'Check local snow access before a short visit',Nature:'Look for a nature viewpoint',Heritage:'Explore local history',Spirituality:'Plan a quiet visit respecting local customs',Adventure:'Ask about guided winter activities',Photography:'Frame a winter photo study',Shopping:'Browse local crafts',Peace:'Allow time for a quiet pause'}
-   const why=d.must.includes(k)?'Must visit':p.manualOnly?'Manual stop · access unverified':tag?'Matches '+tag.toLowerCase():p.area
-   return '<b>'+name(k)+'</b> · '+(activity[tag]||activity[Object.keys(interests).find(t=>matches(p,t))]||'Check local access before a visit')+'. <small>'+esc(why)+' · '+esc(d.party)+' visit</small>'
+   const why=p.manualOnly?'Manual stop · access unverified':d.must.includes(k)?'Must visit':tag?'Matches '+tag.toLowerCase():p.area
+   return '<b>'+name(k)+'</b> · '+(p.manualOnly?'Confirm access with a local operator before including this stop':activity[tag]||localIdea(k)||activity[Object.keys(interests).find(t=>matches(p,t))]||'Check local access before a visit')+'. <small>'+esc(why)+' · '+esc(d.party)+' visit</small>'
  }
  function dayView(a,i){
    const list=a.list,c=a.check,manual=list.some(k=>get(k).manualOnly)||get(d.base).manualOnly
@@ -129,22 +180,23 @@ function journal(cat) {
    const choices=placeOptions().filter(([k])=>!d.stops.includes(k)&&k!==d.base&&!d.exclude.includes(k))
    const costs=a.fields.map((f,j)=>'<label>'+f.key+' · '+(f.own?'Yours':f.model==null?'Unknown':'Sample')+'<input type="number" min="0" max="99999999" step="1" data-cost="'+i+'-'+j+'" value="'+esc(d.money[i+'-'+j]??'')+'" placeholder="'+(f.model??'Enter ₹')+'"></label>').join('')
    const overflow=list.length>limit()
-   return '<article id="journey'+i+'">'+tag('Day '+(i+1)+' / '+pretty(a.day))+'<h3>'+(list.map(name).join(' → ')||'Open day')+'</h3>'+
+   return '<article id="journey'+i+'">'+tag('Day '+(i+1)+' / '+pretty(a.day))+'<h3>'+(list.map(name).join(' → ')||(get(d.base).manualOnly?name(d.base):'Open day'))+'</h3>'+
     (overflow?'<p role="alert">Over pace by '+(list.length-limit())+' stop(s). Remove a stop or increase the pace.</p>':'')+
     (new Set([d.base,...list].map(k=>get(k).district)).size>1?'<p>Multiple districts today. Consider splitting this day.</p>':'')+
-    ['Morning','Afternoon','Evening'].map((label,j)=>'<div class="slot"><small>'+label+'</small><div>'+idea(list[j],j)+'</div></div>').join('')+
+    ['Morning','Afternoon','Evening'].map((label,j)=>'<div class="slot"><small>'+label+'</small><div>'+(j===0&&!list.length&&get(d.base).manualOnly?'Confirm winter access before planning a visit to '+name(d.base)+'.':j===1&&list.length===1?'Break for lunch near '+name(list[0])+'. '+(d.flags.length?'Keep time for rest and assistance.':'Check the return road before going farther.'):j===2&&!list[j]?'Leave '+name(list.at(-1)||d.base)+' at '+d.back+':00 for '+name(d.base)+'.'+(i<d.days-1?' Review tomorrow’s plan.':''):idea(list[j],j))+'</div></div>').join('')+
     '<p>Stay near '+name(d.base)+' · '+esc(d.mode)+' transfers. Travel times and access need confirmation.'+(d.flags.length?' Check step-free routes, rest stops and assistance.':'')+'</p>'+
     (manual?'<p>Unverified stop · confirm winter access locally.</p>':'')+
+    '<div class="check" id="return'+i+'">'+tag('VAAPSI · '+d.out+':00 out / '+d.back+':00 return')+
+    (c?'<p class="'+(closed?'bad':issues?'old':'')+'">'+esc(issues||'Both directions fit the simulation')+'</p>'+
+      route(closed,issues.startsWith('Report'),K.routes[a.q.route].stops)+
+      '<small>Demo road desk · '+(issues.startsWith('Report')?'Expired 07:45':c.event?'08:10':'08:00')+' IST · '+(issues.startsWith('Report')?'unconfirmed':Math.max(0,c.out))+' outward / '+(closed?'closed':issues.startsWith('Report')?'unconfirmed':Math.max(0,c.back))+' return car slots</small>'+
+      travel.impact(a,i)+button('vaapsi:'+i,'Open VAAPSI simulation →','primary')+button('updates:'+i,'Live updates ↗','reports'):
+      localAction(a))+'</div>'+inTown(a,i)+
     '<details '+(expanded===i?'open':'')+'><summary>Edit stops and expenses · '+(a.fields.some(f=>f.value!=null)?rs(a.subtotal):'Unpriced')+'</summary>'+editor+
     '<label>Pick a stop to add or replace with<select id="candidate'+i+'"><option value="">Choose a place</option>'+options(choices,'')+'</select></label>'+
     row(button('add:'+i,'Add stop','',list.length>=3),button('regen:'+i,'Regenerate day'))+
     '<div class="twins">'+costs+'</div><small>Enter group totals in rupees. Clear a field to restore its sample or unknown status.</small></details>'+
-    '<div class="check">'+tag('VAAPSI · '+d.out+':00 out / '+d.back+':00 return')+
-    (c?'<p class="'+(closed?'bad':issues?'old':'')+'">'+esc(issues||'Both directions fit the simulation')+'</p>'+
-      route(closed,issues.startsWith('Report'),K.routes[a.q.route].stops)+
-      '<small>Demo road desk · '+(issues.startsWith('Report')?'Expired 07:45':c.event?'08:10':'08:00')+' IST · '+Math.max(0,c.out)+' outward / '+(closed?'closed':issues.startsWith('Report')?'unconfirmed':Math.max(0,c.back))+' return slots</small>'+
-      travel.impact(a,i)+button('vaapsi:'+i,'Open VAAPSI simulation →','primary'):
-      '<b>Needs confirmation</b><p>Check the route out and back with local authorities. No matching road and cost model for this journey.</p><small>Our simulation covers Shimla–Kufri, Manali–Solang and Dalhousie–Khajjiar on 25–26 Dec 2026, one stop per day by car or shared shuttle for up to six.</small>')+'</div></article>'
+    '</article>'
  }
  function alternative(est){
    if(!d.flex||d.plan.some(l=>l.length>limit()))return null
@@ -159,14 +211,13 @@ function journal(cat) {
  }
  function itinerary(){
    let est=estimate(),alt=alternative(est),gap=d.budget-est.total
-   const capacity=days=>Math.max(0,Math.min(...days.map(a=>Math.min(a.check.out,a.check.back))))
-   return '<div class="spread pages"><section class="paper">'+travel.outward(est)+travel.caution(est)+
-   '<div class="shortcut">'+button('totals','View budget & dates ↓')+'</div>'+
+   const capacity=days=>Math.max(0,Math.min(...days.map(a=>a.check.issue?.startsWith('Return closed')?0:Math.min(a.check.out,a.check.back))))
+   return '<div class="spread pages"><section class="paper">'+travel.outward(est)+travel.passageBoard(est)+travel.caution(est)+
    est.days.map(dayView).join('')+travel.homeward(est)+'</section><section class="ink"><div class="ledger">'+tag('Travel journal · group total')+
    '<h2>'+(est.known?rs(est.total):'Unpriced')+'</h2><p>'+(est.partial?'Partial estimate · unknown costs excluded':'All categories included')+'</p>'+travel.ledger(est)+
    input('budget','Budget · ₹','number','min="0" max="99999999"')+
    '<p role="status">'+(gap<0?'Over by '+rs(-gap)+'. Reduce costs or raise the budget by this amount.':!est.known?'Enter expenses to calculate your balance.':rs(gap)+' remaining'+(est.partial?' before missing costs.':'.'))+'</p>'+
-   (alt?'<div class="rule">'+tag('Compare dates')+'<h3>'+pretty(alt.days[0].day)+' · '+rs(alt.total)+'</h3><p>'+rs(Math.abs(est.total-alt.total))+(alt.total<est.total?' less':alt.total===est.total?' difference':' more')+' · '+Math.abs(alt.shift)+' day(s) '+(alt.shift>0?'later':'earlier')+'. Minimum simulated capacity changes from '+capacity(est.days)+' to '+capacity(alt.days)+' car slots. '+(alt.partial?'Partial estimates. ':'')+(alt.inter.items.length?'Uses the same travel quotes. Recheck before switching. ':'')+(alt.total>d.budget?'Still over budget.':'')+'</p>'+button('accept','Confirm date change →','primary')+'</div>':
+   (alt?'<div class="rule">'+tag('Compare dates')+'<h3>'+pretty(alt.days[0].day)+' · '+rs(alt.total)+'</h3><p>'+rs(Math.abs(est.total-alt.total))+(alt.total<est.total?' less':alt.total===est.total?' difference':' more')+' · '+Math.abs(alt.shift)+(Math.abs(alt.shift)===1?' day ':' days ')+(alt.shift>0?'later':'earlier')+'. Minimum simulated capacity changes from '+(est.days.some(a=>a.check.issue?.startsWith('Report'))?'unknown':capacity(est.days))+' to '+capacity(alt.days)+' car slots. '+(alt.partial?'Partial estimates. ':'')+(alt.inter.items.length?'Uses the same travel quotes. Recheck before switching. ':'')+(alt.total>d.budget?'Still over budget.':'')+'</p>'+button('accept','Confirm date change →','primary')+'</div>':
    '<small>'+(d.flex?'No cheaper confirmed comparison in this window. Try a different date or edit your stops.':'Dates are fixed. Edit flexibility to compare dates.')+'</small>')+
    '<div class="rule">'+button('prefs','Edit preferences')+' · '+button('discover','Change destinations')+'</div>'+trail([d.base,...d.plan.flat(),d.base])+'</div></section></div>'
  }
@@ -178,6 +229,7 @@ function journal(cat) {
    main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('discover','Discover')+button('presets','Itineraries')+button('demo','Christmas demo')+'</div><div class="journal">'+
     (notice||storeError?'<div class="note" tabindex="-1" role="alert">'+esc(notice)+(storeError?' Draft storage unavailable.':'')+'</div>':'')+
     (step==='discover'?discovery():step==='presets'?presets():step==='prefs'?travel.preferences():itinerary())+'</div>'
+   if(step==='prefs')travel.syncGuide()
    const el=$('.note')||(focus&&$(focus))
    if(el)el.scrollIntoView({block:'nearest'})
    else if(focus!=='keep')root.scrollIntoView({block:'start'})
@@ -188,6 +240,7 @@ function journal(cat) {
    screen=next;notice='';render();root.scrollIntoView()
  }
  function regenerate(i){
+   if(get(d.base).manualOnly&&!d.plan[i].length){notice='Add a stop manually for this unverified base.';return}
    const list=d.plan[i],fixed=k=>d.must.includes(k)||d.locks.includes(k)||get(k).manualOnly
    const pool=suggestions(list[0]||d.base,d.stops)
    const next=list.map(k=>fixed(k)||!pool.length?k:pool.shift().id)
@@ -209,6 +262,7 @@ function journal(cat) {
     else if(action==='add')list.push(pick)
     else list[j]=pick
    }
+   if(action!=='lock')d.auto=d.auto?.filter(x=>!list.includes(x)&&x!==k)
    d.stops=d.plan.flat();d.preset='edited'
    show(step,'#journey'+i)
  }
@@ -217,7 +271,7 @@ function journal(cat) {
  async function demo(switchDay=false){
    if(demoBusy)return
    demoBusy=true;screen='replay'
-   const page=content=>{if(screen==='replay')main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('resume','My draft')+button('simulation','Interactive simulation')+'</div><div class="journal"><section class="story">'+content+'</section></div>'}
+   const page=content=>{if(screen==='replay')main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('resume','My draft')+button('simulation','Interactive simulation')+'</div><div class="journal"><section class="story '+(content.startsWith('<div class="cut">')?'reel':'')+'">'+content+'</section></div>'}
    page('<h2 role="status">Checking both journeys…</h2>')
    const q={route:0,people:4,start:9,back:16,money:8000,day:25}
    const send=async a=>{
@@ -238,26 +292,52 @@ function journal(cat) {
     }else s=await send({kind:'save',id:winner,q:{...q,day:26},rev})
     rev=s.rev
     const first=K.check(K.fresh(),winner,q,25),next=K.check(s,winner,q,26),affected=K.check(s,winner,q,25)
-    page(tag('25 December / Four travellers · Shimla')+'<h2>One road home.</h2><p>Two families asked for '+first.out+' outward places and the last '+first.back+' return place. Family '+winner+' saved the round trip. Family '+(winner==='A'?'B':'A')+' could not reserve it. Three places remained protected for residents.</p>'+
-     route(!switchDay,false,K.routes[0].stops)+'<h3>'+(switchDay?'26 December confirmed':'16:00 return interrupted')+'</h3><p>'+esc(affected.issue)+'. The outward journey is unchanged.</p>'+
-     '<p>25 Dec · '+rs(first.cost)+' → 26 Dec · '+rs(next.cost)+'<br>One day later at the same times. Save '+rs(first.cost-next.cost)+'.</p>'+
-     (switchDay?'<p>Family '+winner+' now holds 26 December only.</p>':button('switch','Confirm 26 December','primary'))+' '+button('demo','Replay'))
+    const loser=winner==='A'?'B':'A'
+    const unitStrip=Array.from({length:10},(_,i)=>'<i class="'+(i<first.local?'local':i===9?'won':'')+'"></i>').join('')
+    const sky='<div class="postcard">'+tag('Christmas · Shimla to Kufri')+'<h2>One road home.</h2></div>'
+    const race='<div class="race">'+tag('01 / The last return slot')+'<h3>Two families. One place.</h3>'+
+      '<p>Four people in each car, both leaving Shimla at 09:00. There are '+first.out+' slots out and just '+first.back+' left for the 16:00 return.</p>'+
+      '<div class="units">'+unitStrip+'</div><small>Hatched · '+first.local+' protected for residents<br>Blue · existing traffic &nbsp; Apricot · last visitor</small>'+
+      '<div class="rule">'+row('<b>Family '+winner+'</b>','Both legs saved ✓')+row('<span>Family '+loser+'</span>','<span>No return slot</span>')+'</div>'+
+      '<p>Both families tried to save at the same time. Only one request succeeded.</p></div>'
+    const options='<div class="comparePair">'+row('25 Dec · original','<b>'+rs(first.cost)+'</b>')+row('26 Dec · next day','<b>'+rs(next.cost)+'</b>')+
+      '<small>Save '+rs(first.cost-next.cost)+' · same times, one night and one car. Meals and travel to Shimla excluded.</small></div>'
+    page('<div class="cut">'+sky+race+'</div><div class="detour">'+tag('02 / VAAPSI · '+(switchDay?'26':'25')+' December 2026')+
+     '<h2 class="'+(switchDay?'':'bad')+'">'+(switchDay?'26 December confirmed':'16:00 return interrupted')+'</h2>'+
+     '<p>'+(switchDay?'Family '+winner+' now holds 26 December only. '+next.out+' outward and '+next.back+' return slots in the model before this save.':esc(affected.issue)+'. The morning journey stays open.')+'</p>'+
+     route(!switchDay,false,K.routes[0].stops)+
+     '<small>Demo road desk · 08:10 IST &nbsp; / &nbsp; Route schematic</small>'+options+
+     row(switchDay?'<b>Both legs moved together ✓</b>':button('switch','Confirm 26 December','primary'),button('demo','Replay ↻'))+'</div>')
    }catch{page('<p role="alert">The simulation could not complete. Your draft is unchanged.</p>'+button('demo','Retry'))}
    finally{demoBusy=false}
  }
  function click(code){
-   const [a,k]=code.split(':');notice=''
+   const [a,k,next]=code.split(':');notice=''
+   if(a==='nearby'){
+     const i=Number(k),list=d.plan[i]
+     if(list.some(x=>d.must.includes(x)||d.locks.includes(x))||!get(next)||get(next).manualOnly)return
+     d.plan[i]=[next];d.stops=d.plan.flat();d.preset='edited'
+     delete d.money[i+'-1']
+     return show('trip','#journey'+i)
+   }
+   if(a==='see')return $('#return'+k)?.scrollIntoView({block:'start'})
+   if(a==='timing'){
+     show('prefs')
+     $('.connect').open=true
+     $('[data-journey="arrival"]').focus()
+     return
+   }
    if(a==='totals')return $('.ledger').scrollIntoView({block:'start'})
    if(a==='forward')return show('prefs')
    if(a==='home')return launch('home')
-   if(a==='demo'||a==='switch')return demo(a==='switch')
+   if(a==='demo'||a==='switch'){root.scrollIntoView({block:'start'});return demo(a==='switch')}
    if(a==='simulation')return launch('plan')
    if(a==='resume')return show(d.last||'discover')
    if(['discover','prefs','presets'].includes(a))return show(a)
    if(a==='preset'){
      if((d.stops.length||d.locks.length)&&!confirm('Replace this route and its expense entries with the selected preset?'))return
      const p=cat.presets[+k]
-     Object.assign(d,{base:p.baseId,days:p.days.length,plan:p.days.map(list=>[...list]),stops:p.days.flat(),must:[],locks:[],money:{},preset:p.id})
+     Object.assign(d,{base:p.baseId,days:p.days.length,auto:[],plan:p.days.map(list=>[...list]),stops:p.days.flat(),must:[],locks:[],money:{},preset:p.id})
      travel.updateRoute(p.days[0][0])
      if(conflicts().length)notice=conflicts().join(' ')
      return show('discover')
@@ -275,7 +355,7 @@ function journal(cat) {
    }
    if(a==='exclude')d.exclude=toggle(d.exclude,k)
    if(a==='must')d.must=toggle(d.must,k)
-   if(a==='stop'){d.stops=toggle(d.stops,k);if(!d.stops.includes(k))d.plan=d.plan.map(list=>list.filter(x=>x!==k))}
+   if(a==='stop'){d.auto=d.auto?.filter(x=>x!==k);d.stops=toggle(d.stops,k);if(!d.stops.includes(k))d.plan=d.plan.map(list=>list.filter(x=>x!==k))}
    if(a==='generate'){
      if(!$('#details').reportValidity())return
      let problems=conflicts()
@@ -286,6 +366,11 @@ function journal(cat) {
      const opt=alternative(estimate())
      if(opt){d.start=opt.days[0].day;notice='New draft date confirmed. Existing simulation reservations have not moved.'}
      return show()
+   }
+   if(a==='updates'){
+     const {q}=estimate().days[Number(k)]
+     forms[id].route=q.route
+     return launch('live')
    }
    if(a==='vaapsi'){
      const est=estimate()

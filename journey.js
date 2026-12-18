@@ -20,7 +20,8 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  const hlabel=k=>get(k)?.name||''
  const targetName=()=>hlabel(t.target===d.base||d.stops.includes(t.target)?t.target:d.stops[0])||hlabel(d.base)
  const stamp=()=>'<span class="stamp">HIMACHAL PRADESH &nbsp; / &nbsp; WINTER</span>'
- let results=[],active=-1,picked=t.target,originText=t.origin,targetText=t.target?hlabel(t.target):''
+ let results=[],active=-1,picked='',originText='',targetText=''
+ if(t.origin||t.target||d.stops.length)updateEntry()
  function home(){
    return '<div class="door firstlight"><div class="scene" aria-hidden="true"><div class="mist"></div><div class="light"></div><div class="coach"></div></div>'+
     '<header class="ridgehead"><span class="brand">'+mark+'</span><nav><button data-x="live"><i class="beacon"></i>Live updates</button>'+button('resume',htmlIcon('<path d="M6 3h12v18l-6-4-6 4Z"/>',17)+'My draft')+'</nav></header>'+
@@ -44,6 +45,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     return {...p,rank}
    }).filter(p=>p.rank<90).sort((a,b)=>a.rank-b.rank).slice(0,6)
    if(k==='origin'&&q&&!found.some(p=>p.rank===0))found.push({name:v,state:'Use this starting point in India',typed:true})
+   if(k==='dest'&&q&&!found.some(p=>p.rank===0))found.push({name:v,district:'Add a custom Himachal stop',customEntry:true})
    return found
  }
  function close(){
@@ -61,6 +63,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  function choose(k,p){
    if(!p)return
+   if(p.customEntry)return addUnlisted(p.name)
    if(k==='origin'){
      originText=p.typed?p.name:(p.name===p.state?p.name:p.name+', '+p.state)
      $('#origin').value=originText
@@ -69,17 +72,37 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    if(k==='origin'&&!$('#dest').value)$('#dest').focus()
    else $('.journeyGo').focus()
  }
+ function addUnlisted(v){
+   close()
+   const districts=[...new Set(cat.places.map(p=>p.district))].sort()
+   $('#directions-error').innerHTML='<label>Unverified stop · choose the Himachal district for '+esc(v)+'<select id="newDistrict">'+options([['','Select district'],...districts],'')+'</select></label><button type="button" id="addUnlisted">Add to my trip →</button>'
+   $('#newDistrict').focus()
+   $('#addUnlisted').onclick=()=>{
+     const area=$('#newDistrict').value
+     if(!area)return $('#newDistrict').focus()
+     const place={id:'custom-'+crypto.randomUUID(),name:v,district:area,area,aliases:[],tags:[],manualOnly:true}
+     d.custom.push(place);picked=place.id;$('#dest').value=v;$('#directions-error').textContent=''
+     if($('#origin').value.trim())$('#searchTrip').requestSubmit()
+     else $('#origin').focus()
+   }
+ }
  function search(e){
    e.preventDefault()
    const origin=$('#origin').value.trim(),dest=$('#dest').value.trim()
    const to=get(picked)||matchesFor('dest',dest).find(p=>p.rank===0)
+   if(!to&&norm(dest))return addUnlisted(dest)
    if(!norm(origin)||!to){$('#directions-error').textContent=!norm(origin)?'Enter your starting town or city.':'Select a Himachal destination, or add an unlisted stop under Browse all places.';return}
-   const base=pairs[to.id]||byArea[to.area]||(to.manualOnly?cat.places.find(p=>p.district===to.district&&!p.manualOnly)?.id:null)||to.id
-   const changed=t.target!==to.id||norm(t.origin)!==norm(origin)||base!==d.base
+   const base=pairs[to.id]||byArea[to.area]||(to.id.startsWith('custom-')?cat.places.find(p=>p.district===to.district&&!p.manualOnly)?.id:null)||to.id
+   const changed=to.id!==d.base&&!d.stops.includes(to.id)
+   const originChanged=norm(t.origin)!==norm(origin)
    if(changed&&(d.plan.length||d.stops.length)&&!confirm('Start this route instead of your existing draft? This clears its stops, connection times and price entries.'))return
-   if(changed){
+   if(!changed){
+     if(originChanged&&costs().known&&!confirm('Change origin and clear your previous travel quotes and connection times?'))return
+     if(originChanged)updateRoute(to.id)
+     t.origin=origin;t.target=to.id
+   }else{
      Object.assign(t,engine.defaults(),{origin,target:to.id,quotes:{}})
-     Object.assign(d,{base,stops:base===to.id?[]:[to.id],plan:[],money:{},must:[],exclude:[],locks:[],preset:''})
+     Object.assign(d,{base,stops:base===to.id?[]:[to.id],plan:[],money:{},must:[],exclude:[],locks:[],auto:[],preset:''})
      if(d.stops.length)d.must=[to.id]
    }
    originText=origin;targetText=to.name;persist();show('prefs')
@@ -135,16 +158,53 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     const amount=drive?field('roadCost','Driving total · both ways, ₹','number','Your group estimate')+
       '<details class="fuel"><summary>Calculate fuel and tolls instead</summary><small>Leave driving total blank to use these figures. Exclude day trips.</small><div class="twins">'+field('roadKm','Return trip km','number','Both ways')+field('mileage','Mileage · km/L','number')+field('fuel','Fuel · ₹/L','number')+field('tolls','Tolls & parking · ₹','number')+'</div></details>':
       '<div class="twins">'+field('fare-out','Outward ₹ / '+who,'number','If known')+field('fare-back','Return ₹ / '+who,'number','If known')+'</div><div id="transfer" '+(!t.via?'hidden':'')+'>'+field('fare-transfer','Gateway ⇄ base · group ₹','number','Include both directions')+'</div>'
-    return hint+'<details class="quotes" '+(t.roadCost||t.roadKm||t.fares.out!==undefined||t.duration?'open':'')+'><summary>Add travel costs &amp; journey time</summary>'+amount+'<div class="twins">'+field('duration','Hours to base','number','Door to base')+field('returnHours','Hours home','number','Base to door')+'</div></details>'
+    return hint+'<div id="reference">'+guide()+'</div><details class="quotes" '+(t.roadCost||t.roadKm||t.fares.out!==undefined||t.duration?'open':'')+'><summary>Add travel costs &amp; journey time</summary>'+amount+'<div class="twins">'+field('duration','Hours to base','number','Door to base')+field('returnHours','Hours home','number','Base to door')+'</div></details>'
  }
  function transportFields(){
     return '<div id="transit" '+(isLocal()?'hidden':'')+'><h3>Getting to the hills</h3>'+modes()+'<div id="transportFields">'+transport()+'</div></div>'
  }
+ function reference(){
+   return !isLocal()&&!t.via.trim()&&!get(d.base).manualOnly&&engine.lookup(t.origin,base(),t.travel)
+ }
+ function tripInputs(){
+   const r=reference()
+   if(!r)return t
+   return {...t,roadKm:t.roadKm||2*r.km,duration:t.duration||r.hours||'',returnHours:t.returnHours||r.hours||''}
+ }
+ function guide(){
+   const r=reference()
+   if(!r)return ''
+   const hours=r.hours?(Math.floor(r.hours)+' h'+(r.hours%1?' '+Math.round(60*(r.hours%1))+' min':'')):''
+   return '<div class="guide"><b>≈ '+r.km+' km'+(hours?' · '+hours:'')+' each way</b>'+
+   '<small>'+link(r.source,r.source.includes('hpshimla')?'Shimla district guide':'Himachal Tourism')+' · Planning estimate only. Winter delays, stops and city transfers are extra. Override below.</small></div>'
+ }
+ function syncGuide(){
+   if(!$('#reference'))return
+   $('#reference').innerHTML=guide()
+   const r=reference()
+   for(const [k,defaultText] of [['roadKm','Both ways'],['duration','Door to base'],['returnHours','Base to door']]){
+     const node=$('[data-journey="'+k+'"]')
+     if(node)node.placeholder=r&&(k==='roadKm'||r.hours)?'Guide · '+(k==='roadKm'?r.km*2:r.hours):defaultText
+   }
+ }
+ function passageBoard(est){
+    const day=est.days.find(a=>a.check?.issue)||est.days.find(a=>!a.check)||est.days.at(-1),c=day.check
+    const why=c?.issue||est.connection.issues[0]
+    const unknown=est.connection.missing||est.days.some(a=>!a.check)
+    const go=c&&!why&&!unknown
+    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'A '+d.back+':00 return fits.':'Check the way back.'
+    const dest=est.days.at(-1)?.list.at(-1)
+    const short=why?esc(why):unknown?'Check access and transfer times before setting out. Keep the return flexible.':
+    'From '+(dest?name(dest):name(d.base))+' to '+name(d.base)+' · '+(day.q.shared?c.sharedBack+' shuttle seats':Math.max(0,c.back)+' visitor car '+(c.back===1?'slot':'slots'))+' before your plan. '+c.local+' local places protected.'
+    return '<section class="vaapsiTop">'+tag('Vaapsi / The way back')+
+      '<h3 class="'+(why?.startsWith('Return closed')?'bad':why||unknown?'old':'')+'">'+title+'</h3><p>'+short+'</p>'+
+      '<div class="jump"><button data-j="see:'+est.days.indexOf(day)+'">See return details ↓</button><button data-j="totals">Budget &amp; dates ↓</button></div></section>'
+ }
  function costs(){
-   return isLocal()?{total:0,items:[],known:false,partial:false}:engine.costs(t,d.group)
+   return isLocal()?{total:0,items:[],known:false,partial:false}:engine.costs(tripInputs(),d.group)
  }
  function timing(delta=0,back=d.back){
-   return engine.timing(isLocal()?{}:t,date(0,delta),date(d.days-1,delta),d.out,back)
+   return engine.timing(isLocal()?{}:tripInputs(),date(0,delta),date(d.days-1,delta),d.out,back)
  }
  const timeLabel=v=>v==null?'Needs a travel time':engine.pretty(v)
  const link=(href,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+label+' ↗</a>'
@@ -184,7 +244,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    const oneMore=extra&&!d.stops.includes(extra)&&!d.exclude.includes(extra)
    return '<div class="spread tailoring"><form class="paper" id="details">'+tag('02 / Personalise')+'<h2>Make it yours.</h2>'+
     '<div class="twins">'+from()+'<div class="selected"><small>To · Himachal Pradesh</small>'+button('discover',esc(targetName())+' ↗')+'</div></div>'+
-    '<div class="stopsLine">Base in <b>'+name(d.base)+'</b>'+ (d.stops.length?' · '+d.stops.map(name).join(' → '):' · Suggest local stops')+' '+button('discover','Edit stops')+
+    '<div class="stopsLine">Base in <b>'+name(d.base)+'</b>'+ (d.stops.length?' · '+d.stops.map(name).join(' → '):get(d.base).manualOnly?' · Unverified stop':' · Suggest local stops')+' '+button('discover','Edit stops')+
     (oneMore?'<button type="button" data-extra="'+extra+'">+ Include '+name(extra)+'</button>':'')+'</div>'+
     '<div class="twins">'+input('start','First day in the hills','date','min="2020-01-01" max="2099-12-31"')+
     input('days','Days in Himachal','number','min="1" max="30"')+
@@ -208,20 +268,23 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  function outward(est){
    const a=est.connection,local=isLocal()
+   const startHour=a.before==null?null:(new Date(a.before+19800000)).getUTCHours()
+   const night=!t.arrival&&startHour!==null&&(startHour<6||startHour>=22)
    return '<header class="passHead">'+tag('03 / Your travel journal')+
    '<h2>'+(local?name(d.base)+' &amp; beyond':esc(shortOrigin())+' <em>→</em> '+esc(targetName()))+'</h2>'+
    '<small>'+pretty(d.start)+' · '+d.days+(d.days===1?' day':' days')+' · '+d.group+(d.group===1?' traveller':' travellers')+' · '+esc(d.pace)+'</small>'+
    '<div class="tools">'+button('prefs','Edit journey')+'<button type="button" data-print>Print or save PDF ↗</button></div></header>'+
    (!local?'<div class="intercity">'+tag('Getting there · '+esc(t.travel))+'<h3>'+pathToHill().map(esc).join(' → ')+'</h3>'+
-   (a.before==null?'<small>Add journey hours in Edit journey to work out when to leave home.</small>':'<p>Leave '+esc(shortOrigin())+' by <b>'+timeLabel(a.before)+'</b> IST · '+esc(t.duration)+' h to base.</p>')+
+   (a.before==null?'<small>Add journey hours in Edit journey to work out when to leave home.</small>':'<p>Estimated start from '+esc(shortOrigin())+' · <b>'+timeLabel(a.before)+'</b> IST · '+esc(tripInputs().duration)+' h to base.</p>')+
+   (night?'<p class="night">That means travelling overnight. Consider arriving the day before and check the extra stay cost. '+button('timing','Edit arrival →')+'</p>':'')+
    (t.arrival?'<p>Planned arrival · '+esc(t.arrival.replace('T',' '))+' IST</p>':'')+
-   '<p>First outing from '+name(d.base)+' at '+d.out+':00 IST.</p>'+planningLinks()+'</div>':planningLinks())
+   (reference()?'<small>'+link(reference().source,'Road guide')+' · ≈ '+reference().km+' km each way'+(t.duration?' · Using your journey time':'')+'. Allow extra time for winter delays.</small>':'')+'<p>First outing from '+name(d.base)+' at '+d.out+':00 IST.</p>'+planningLinks()+'</div>':planningLinks())
  }
  function caution(est){
    const issue=est.connection.issues[0]||est.days.find(a=>a.check?.issue)?.check.issue
    if(!issue)return ''
    const other=[18,16,14].find(h=>h<d.back&&canLeave(h,est))
-   return '<div class="warning" role="alert"><b>Return plan needs attention</b><p>'+esc(issue)+'</p>'+
+   return '<div class="warning" role="alert">'+
      (other?'<button type="button" data-earlier="'+other+'">Confirm '+other+':00 return instead · same sample cost →</button>':button('prefs','Review travel times →'))+'</div>'
  }
  function canLeave(h,est){
@@ -237,13 +300,13 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     (c.missing?'<p>Add transfer minutes and a buffer to check your connection.</p>':'')+
     (c.spare!=null&&c.spare>=0&&!c.issues.length?'<b>'+c.spare+' min to spare after your '+esc(t.buffer)+' min buffer.</b>':'')+
     (c.issues.length?'<b>'+esc(c.issues.join(' '))+'</b>':c.home!=null?'<p>Target arrival home · '+timeLabel(c.home)+' IST</p>':'')+
-    '<small>Calculated from your times. '+(issue?'Some road segments need confirmation. ':'')+'Check services and winter restrictions before leaving.</small>'+button('prefs','Change my connection →')+'</section>'
+    '<small>Based on your inputs and available route guides. '+(issue?'Some road segments need confirmation. ':'')+'Check services and winter restrictions before leaving.</small>'+button('prefs','Change my connection →')+'</section>'
  }
  function ledger(est){
    if(!est.inter.items.length)return ''
    return '<div class="charges">'+tag('Home ⇄ '+name(d.base))+
    est.inter.items.map(x=>row('<span>'+x.label+'<small>'+esc(x.detail)+'</small></span>',x.value==null?'Unknown':rs(x.value))).join('')+
-   row('In Himachal',est.days.some(a=>a.fields.some(f=>f.value!=null))?rs(est.total-est.inter.total):'Unknown')+
+   row('<span>In Himachal</span>',est.days.some(a=>a.fields.some(f=>f.value!=null))?rs(est.total-est.inter.total):'Unknown')+
    button('prefs','Edit fares ↗')+'</div>'
  }
  function impact(a,i){
@@ -262,6 +325,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  function redraw(){
    if($('#preview')){
+    syncGuide()
     $('#preview').innerHTML=summary()
     $('#transit').hidden=isLocal()
     $('#connections').hidden=isLocal()
@@ -296,8 +360,8 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    if(earlier){d.back=Number(earlier);show('trip','keep')}
    if(ride){
     if(d.plan.length>1&&!confirm('Apply this travel mode to every day? Other routes may need confirmation.'))return
-    d.mode=ride;show('trip','keep')
+    d.mode=ride;show('trip','#return0')
    }
  },true)
- return {home,from,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,homeward,ledger,impact,caution}
+ return {home,from,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,homeward,ledger,impact,caution}
 }
