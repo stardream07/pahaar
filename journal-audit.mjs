@@ -16,7 +16,7 @@ try{
    const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
    assert(overflow<=1,'overflow '+label+' '+width+' '+overflow)
    await p.screenshot({path:'screenshots/'+width+'-'+label+'.png',fullPage:true})
-   if([1440,390].includes(width)&&['journal','discover','cover'].includes(label)){
+   if(['discover'].includes(label)||width===390&&label==='christmas'){
     const thumb=await p.evaluate(async()=>[document.documentElement.scrollWidth,innerHeight])
     const snap=await p.screenshot({type:'jpeg',quality:32,clip:{x:0,y:0,width:thumb[0],height:thumb[1]}})
     const chunks=snap.toString('base64').match(/.{1,5000}/g)
@@ -70,6 +70,13 @@ try{
   await p.locator('#candidate0').selectOption('the-ridge')
   await j('replace:kufri')
   await p.getByText('Needs confirmation',{exact:true}).first().waitFor()
+  await j('discover')
+  await p.locator('#find').fill('Hatu Peak')
+  assert.equal(await p.locator('#matches .jrow').count(),1)
+  await p.locator('#find').fill('')
+  await p.locator('#district').selectOption('Kangra')
+  await p.locator('#interest').selectOption('Shopping')
+  assert.ok((await p.locator('#matches .jrow').count())<175)
   await j('demo')
   await p.locator('[data-j=switch]').waitFor()
   await shot('christmas')

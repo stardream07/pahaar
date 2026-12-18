@@ -17,6 +17,14 @@ node index.mjs --local
 
 Open http://127.0.0.1:3030/ and select **Plan my trip**. To share the simulation across two tabs, copy the full address including the generated hash. Each room keeps its plans in memory until the server stops. A new hash starts a separate room.
 
+## Plan across Himachal Pradesh
+
+Choose **Build my own trip** or **Explore popular itineraries**. Search by alias and district, select stops, then personalise the route. Open a day's editor to lock, reorder or regenerate stops and fill missing expense categories. My draft uses local browser storage. It is separate from the shared demo room.
+
+The supplied `pahaar-himachal.json` catalogue drives the journal. Place source links identify destinations only. Tags guide suggestions. Manual-only and custom stops require explicit selection. A route drawing is schematic. Check all access, timing, prices and transfers independently.
+
+Simulation coverage is limited to the three pilot round trips by car, on 25 and 26 December 2026. Other days and routes can be drafted without invented travel times or rates. The Christmas demo uses an isolated room, submits two competing saves, triggers a disruption and waits for confirmation before moving the winner.
+
 ## Try the return check
 
 1. Choose Shimla → Dhalli → Kufri. Save 25 December for Family A and select Family B. The final return place is taken even though the morning has room.
@@ -40,6 +48,7 @@ With the local server running, use a second terminal.
 ```sh
 npm install --no-save playwright@1.56.1
 npx playwright install chromium
+node journal-audit.mjs
 node audit.mjs
 ```
 

@@ -54,3 +54,17 @@
  #pa .door h1{margin:14px 0}
  #pa .door{background:linear-gradient(transparent 9%,#071924ab 31%,#071924a6 61%,transparent 77%)}
 }
+
+#pa .railway small{white-space:nowrap;flex:none;width:22px;text-align:right}
+#pa .railway div:after{left:45px}
+#pa .shortcut{display:none}
+#pa .ledger{scroll-margin-top:50px}
+#pa .jrow button:disabled{opacity:.7}
+#pa .journal article{scroll-margin-top:45px}
+#pa .journal .note{scroll-margin-top:45px}
+@media(max-width:820px){
+ #pa .shortcut{display:flex;justify-content:flex-end;margin:8px 0}
+ #pa .shortcut button{min-height:44px;font-weight:650}
+ #pa #matches{max-height:42svh}
+ #pa .ink{background-size:100% 100%,auto 300px}
+}
