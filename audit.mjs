@@ -49,6 +49,7 @@ try {
   await p.getByText('Family A · 25 Dec saved').waitFor()
   await p.reload()
   await p.waitForLoadState('networkidle')
+  await click('live')
   await click('plan')
   await p.getByText('Family A · 25 Dec saved').waitFor()
   await click('B')
