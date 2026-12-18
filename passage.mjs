@@ -56,6 +56,7 @@ export function passage(){
         add(k==='out'?'Outward fare':'Return fare',filled(f)?+f*multiplier:null,multiplier===1?'Your quote':multiplier+' tickets')
       }
       if(t.via.trim())add('Gateway transfers',filled(t.fares.transfer)?+t.fares.transfer:null,'Group · both ways')
+      else if(['Flight','Train'].includes(t.travel))add('Transfer to base',null,'Connection not specified')
     }
     return {items,total:items.reduce((s,x)=>s+(x.value??0),0),partial:items.some(x=>x.value===null),known:items.some(x=>x.value!==null)}
   }

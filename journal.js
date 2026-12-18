@@ -85,6 +85,7 @@ function journal(cat) {
    })
    d.plan=days;d.stops=days.flat();d.preset='edited';if(!get(d.base).manualOnly&&days.some(x=>!x.length))notice='Open days need a manually selected stop. Add one in Edit stops or change the base.'
  }
+ const costKey=(i,j)=>i+'-'+j+(j===1&&d.mode!=='Car'?'-'+d.mode:'')
  function estimate(delta=0){
    const days=d.plan.map((list,i)=>{
      let day=date(i,delta),idx=pairs.findIndex(([a,b])=>a===d.base&&list.length===1&&list[0]===b)
@@ -92,7 +93,7 @@ function journal(cat) {
      const q={shared:d.mode==='Shared',route:idx,start:d.out,back:d.back,day:+day.slice(-2),money:Number.MAX_SAFE_INTEGER,people:d.group}
      const check=supported?K.check(state,'A',q,q.day):null
      const fields=['Stay','Transport','Food','Activities'].map((key,j)=>{
-       const raw=d.money[i+'-'+j]
+       const raw=d.money[costKey(i,j)]
        const model=check?[check.stay,q.shared?undefined:check.cost-check.stay][j]:undefined
        const own=raw!=null&&raw!==''
        return {key,value:own?Number(raw):model,own,model}
@@ -178,7 +179,7 @@ function journal(cat) {
     button('replace:'+k,'Replace','',lock||must)+button('remove:'+k,'Remove','',lock||must)+'</div>'
    }).join('')
    const choices=placeOptions().filter(([k])=>!d.stops.includes(k)&&k!==d.base&&!d.exclude.includes(k))
-   const costs=a.fields.map((f,j)=>'<label>'+f.key+' · '+(f.own?'Yours':f.model==null?'Unknown':'Sample')+'<input type="number" min="0" max="99999999" step="1" data-cost="'+i+'-'+j+'" value="'+esc(d.money[i+'-'+j]??'')+'" placeholder="'+(f.model??'Enter ₹')+'"></label>').join('')
+   const costs=a.fields.map((f,j)=>'<label>'+f.key+' · '+(f.own?'Yours':f.model==null?'Unknown':'Sample')+'<input type="number" min="0" max="99999999" step="1" data-cost="'+costKey(i,j)+'" value="'+esc(d.money[costKey(i,j)]??'')+'" placeholder="'+(f.model??'Enter ₹')+'"></label>').join('')
    const overflow=list.length>limit()
    return '<article id="journey'+i+'">'+tag('Day '+(i+1)+' / '+pretty(a.day))+'<h3>'+(list.map(name).join(' → ')||(get(d.base).manualOnly?name(d.base):'Open day'))+'</h3>'+
     (overflow?'<p role="alert">Over pace by '+(list.length-limit())+' stop(s). Remove a stop or increase the pace.</p>':'')+
@@ -317,10 +318,16 @@ function journal(cat) {
      const i=Number(k),list=d.plan[i]
      if(list.some(x=>d.must.includes(x)||d.locks.includes(x))||!get(next)||get(next).manualOnly)return
      d.plan[i]=[next];d.stops=d.plan.flat();d.preset='edited'
-     delete d.money[i+'-1']
+     for(const key of Object.keys(d.money))if(key===i+'-1'||key.startsWith(i+'-1-'))delete d.money[key]
      return show('trip','#journey'+i)
    }
    if(a==='see')return $('#return'+k)?.scrollIntoView({block:'start'})
+   if(a==='transfer'){
+     show('prefs')
+     $('[data-journey="via"]').focus()
+     return
+   }
+   if(['discover','presets'].includes(a))travel.carryOrigin()
    if(a==='timing'){
      show('prefs')
      $('.connect').open=true

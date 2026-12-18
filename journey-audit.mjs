@@ -1,5 +1,7 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const catalogue=JSON.parse(readFileSync(new URL('./pahaar-himachal.json',import.meta.url),'utf8').replace(/^\uFEFF/,''))
 import {mkdir} from 'node:fs/promises'
 await mkdir('screenshots',{recursive:true})
 const browser=await chromium.launch()
@@ -113,7 +115,37 @@ try{
   await j('generate')
   assert.notEqual(await p.locator('article h3').first().textContent(),first)
   await has(/Kochi → Manali/)
+  await has(/Kochi → Choose an airport → Manali/)
+  await j('transfer')
+  await p.locator('[data-via]').first().click()
+  await j('generate')
+  await has(/Kochi → Kullu Manali Airport, Bhuntar → Manali/)
   await shot('personalised')
+  if(width===360){
+    await j('home')
+    const totals=await p.evaluate(places=>{
+      const issues=[];let count=0
+      const simulate=(sel,v)=>{let x=document.querySelector(sel);x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))}
+      for(const place of places){
+        try{
+          simulate('#origin','Puri')
+          simulate('#dest',place.name)
+          document.querySelector('#searchTrip').requestSubmit()
+          if(!document.querySelector('#details'))throw Error('search')
+          document.querySelector('[data-j=generate]').click()
+          if(!document.querySelector('article'))throw Error('generation')
+          if(document.documentElement.scrollWidth>361)issues.push([place.id,'overflow'])
+          if(!document.querySelector('.passHead').textContent.includes(place.name))issues.push([place.id,'title'])
+          if(place.manualOnly&&!document.querySelector('article').textContent.includes('Unverified'))issues.push([place.id,'warning'])
+          count++
+          document.querySelector('[data-j=home]').click()
+        }catch(e){issues.push([place.id,e.message]);break}
+      }
+      return {count,issues}
+    },catalogue.places)
+    assert.deepEqual(totals.issues,[])
+    assert.equal(totals.count,catalogue.places.length)
+  }
   assert.deepEqual(errors,[])
   await p.close()
   console.log('Journey passed',width)

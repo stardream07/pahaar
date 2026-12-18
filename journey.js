@@ -16,7 +16,9 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  const byArea={'Shimla town':'shimla','Kufri and Dhalli':'shimla','Manali':'manali','Solang and upper Beas':'manali','Dharamshala and McLeod Ganj':'dharamshala','Dalhousie and Khajjiar':'dalhousie','Kasauli and Barog':'kasauli','Spiti Valley':'kaza','Palampur':'palampur','Parvati Valley':'kasol','Mandi and Rewalsar':'mandi','Chamba':'chamba','Banjar and Tirthan':'jibhi','Hamirpur':'hamirpur','Bilaspur':'bilaspur','Una':'una'}
  const dayTrips={shimla:'kufri',manali:'solang-valley',dalhousie:'khajjiar',dharamshala:'mcleod-ganj',jibhi:'tirthan-valley'}
  const isLocal=()=>!t.origin.trim()||norm(t.origin.split(',')[0])===norm(get(d.base).name)
- const pathToHill=()=>[t.origin,t.via,get(d.base).name].filter(Boolean).filter((v,i,a)=>!i||norm(v)!==norm(a[i-1]))
+ const transferNeeded=()=>!isLocal()&&!t.via.trim()&&['Flight','Train'].includes(t.travel)
+ const transferLabel=()=>t.travel==='Flight'?'Choose an airport':'Choose a station'
+ const pathToHill=()=>[t.origin,transferNeeded()?transferLabel():t.via,get(d.base).name].filter(Boolean).filter((v,i,a)=>!i||norm(v)!==norm(a[i-1]))
  const hlabel=k=>get(k)?.name||''
  const targetName=()=>hlabel(t.target===d.base||d.stops.includes(t.target)?t.target:d.stops[0])||hlabel(d.base)
  const stamp=()=>'<span class="stamp">HIMACHAL PRADESH &nbsp; / &nbsp; WINTER</span>'
@@ -138,6 +140,14 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    el.setAttribute('aria-activedescendant','opt'+active);$('#opt'+active).scrollIntoView({block:'nearest'})
  })
  root.addEventListener('submit',e=>{if(e.target.id==='searchTrip')search(e)},true)
+ function carryOrigin(){
+   if(screen!=='home'||!$('#origin'))return
+   const town=$('#origin').value.trim()
+   if(town&&town!==t.origin){
+     if(costs().known||t.boarding||t.arrival)return
+     t.origin=town;originText=town;persist()
+   }
+ }
  function updateEntry(){
    originText=t.origin;targetText=targetName();picked=d.stops.includes(t.target)||t.target===d.base?t.target:d.stops[0]||d.base
  }
@@ -152,7 +162,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function transport(){
     const drive=t.travel==='Car'
     const via=engine.gateways(get(d.base).district,t.travel)
-    const hint=via.length?field('via','Change at · optional','text','Enter a station, airport or city')+
+    const hint=via.length?field('via',t.travel==='Flight'?'Arrival airport':t.travel==='Train'?'Arrival station':'Change at · optional','text','Enter a station, airport or city')+
        '<div class="via">Consider '+via.map(c=>'<button type="button" data-via="'+esc(c)+'">'+esc(c)+'</button>').join(' / ')+'</div><small>Possible connections only. Check schedules with your operator.</small>':''
     const who=t.travel==='Taxi'?'group':'person'
     const amount=drive?field('roadCost','Driving total · both ways, ₹','number','Your group estimate')+
@@ -172,6 +182,12 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    return {...t,roadKm:t.roadKm||2*r.km,duration:t.duration||r.hours||'',returnHours:t.returnHours||r.hours||''}
  }
  function guide(){
+   if(transferNeeded())return '<div class="guide"><small>Choose a transfer to complete the route. Check service in both directions and include any transfer costs.</small></div>'
+   if(t.via.trim()&&!get(d.base).manualOnly){
+     const car=engine.lookup(t.via,base(),'Car'),bus=engine.lookup(t.via,base(),'Bus')
+     if(car)return '<div class="guide"><b>'+esc(t.via)+' → '+name(d.base)+' · ≈ '+car.km+' km</b><small>'+
+         (car.hours?car.hours+' h by car · '+bus.hours+' h by bus. ':'')+link(car.source,'Road guide')+' · Include this transfer in your total journey hours.</small></div>'
+   }
    const r=reference()
    if(!r)return ''
    const hours=r.hours?(Math.floor(r.hours)+' h'+(r.hours%1?' '+Math.round(60*(r.hours%1))+' min':'')):''
@@ -190,7 +206,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function passageBoard(est){
     const day=est.days.find(a=>a.check?.issue)||est.days.find(a=>!a.check)||est.days.at(-1),c=day.check
     const why=c?.issue||est.connection.issues[0]
-    const unknown=est.connection.missing||est.days.some(a=>!a.check)
+    const unknown=transferNeeded()||est.connection.missing||est.days.some(a=>!a.check)
     const go=c&&!why&&!unknown
     const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'A '+d.back+':00 return fits.':'Check the way back.'
     const dest=est.days.at(-1)?.list.at(-1)
@@ -218,7 +234,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
      if(t.travel==='Train')links.push(link('https://www.irctc.co.in/','Check trains'))
      if(t.travel==='Bus')links.push(link('https://online.hrtchp.com/','HRTC buses'))
      if(t.travel==='Flight')links.push(link('https://himachaltourism.gov.in/how-to-reach/','Airport guide'))
-     if(t.travel!=='Flight')links.push(mapLink(t.origin,via||where,'Check '+esc(shortOrigin())+' → '+esc(via||base()),['Train','Bus'].includes(t.travel)?'transit':'driving'))
+     if(t.travel!=='Flight'&&!transferNeeded())links.push(mapLink(t.origin,via||where,'Check '+esc(shortOrigin())+' → '+esc(via||base()),['Train','Bus'].includes(t.travel)?'transit':'driving'))
      if(via)links.push(mapLink(via,where,'Check transfer to '+name(d.base)))
    }
    const first=d.plan[0]?.[0]||d.stops[0]
@@ -228,6 +244,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function summary(){
     const town=esc(shortOrigin()||base()),goal=esc(targetName()),local=isLocal()
     const legs=local?[]:[[esc(t.origin),'Home · '+esc(t.travel)]]
+    if(transferNeeded())legs.push([transferLabel(),'Transfer needed'])
     if(!local&&t.via)legs.push([esc(t.via),'Transfer · confirm both ways'])
     legs.push([name(d.base),'Himachal base · '+pretty(d.start)])
     if(d.stops.length)legs.push([d.stops.map(name).join(' → '),d.stops.length===1?'Selected stop':'Selected stops'])
@@ -275,6 +292,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    '<small>'+pretty(d.start)+' · '+d.days+(d.days===1?' day':' days')+' · '+d.group+(d.group===1?' traveller':' travellers')+' · '+esc(d.pace)+'</small>'+
    '<div class="tools">'+button('prefs','Edit journey')+'<button type="button" data-print>Print or save PDF ↗</button></div></header>'+
    (!local?'<div class="intercity">'+tag('Getting there · '+esc(t.travel))+'<h3>'+pathToHill().map(esc).join(' → ')+'</h3>'+
+   (transferNeeded()?'<p>Transfer unknown. '+button('transfer','Choose a station or airport →')+'</p>':'')+
    (a.before==null?'<small>Add journey hours in Edit journey to work out when to leave home.</small>':'<p>Estimated start from '+esc(shortOrigin())+' · <b>'+timeLabel(a.before)+'</b> IST · '+esc(tripInputs().duration)+' h to base.</p>')+
    (night?'<p class="night">That means travelling overnight. Consider arriving the day before and check the extra stay cost. '+button('timing','Edit arrival →')+'</p>':'')+
    (t.arrival?'<p>Planned arrival · '+esc(t.arrival.replace('T',' '))+' IST</p>':'')+
@@ -363,5 +381,5 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     d.mode=ride;show('trip','#return0')
    }
  },true)
- return {home,from,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,homeward,ledger,impact,caution}
+ return {home,from,carryOrigin,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,homeward,ledger,impact,caution}
 }

@@ -4,6 +4,7 @@ const {lookup,defaults,timing,costs,cities}=passage()
 const draft={...defaults(),origin:'Bengaluru',travel:'Train',via:'Kalka',fares:{out:600,back:720,transfer:1000}}
 assert.equal(new Set(cities.map(c=>c.state)).size,36)
 assert.equal(costs(draft,4).total,6280)
+assert.equal(costs({...draft,travel:'Flight',via:''},4).partial,true)
 assert.equal(costs({...draft,travel:'Taxi',via:''},4).total,1320)
 assert.equal(costs({...draft,fares:{out:0}},4).partial,true)
 const car={...defaults(),roadKm:740,mileage:10,fuel:100,tolls:0}

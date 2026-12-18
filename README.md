@@ -64,7 +64,7 @@ node journey-audit.mjs
 node audit.mjs
 ```
 
-The audit captures four widths in screenshots/ and checks route changes, reloads, closures, budget limits and offline mode.
+The audits capture four widths in screenshots/ and check route changes, reloads, closures, budget limits and offline mode. The journey audit also exercises every catalogue destination at 360 px, tests a missed connection and checks that a full shuttle cannot be oversold.
 
 ## AWS
 
