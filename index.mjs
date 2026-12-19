@@ -283,10 +283,12 @@ async function reports(i,post){
 }
 // Current observations are independent of the dated simulation. Update only
 // the advisory, so an arriving report never discards an edit or steals focus.
+${readAsset('./watch.js')}
 function advisory(i){
- return '<div class="signal" data-signal="'+i+'" role="status" aria-live="polite"></div>'
+ return '<div class="signal" data-signal="'+i+'" role="status" aria-live="polite"></div>'+watchControl(i)
 }
 function paintSignals(i){
+ dispatchAlert(i)
  const now=Date.now(), w=weatherCache[i], f=feeds[i]
  const fresh=w&&!w.error&&Math.abs(now-w.time*1000)<3600000
  const latest=f&&!f.error&&now-f.checked<90000
@@ -360,7 +362,7 @@ function liveView(destination,stops){
  '<label>Road section<select id="section">'+[0,1].map(j=>'<option value="'+j+'">'+segment(i,j)+'</option>').join('')+'</select></label><br><label>Observation<select id="kind">'+observation.map((v,j)=>'<option value="'+j+'">'+v+'</option>').join('')+'</select></label><br>'+
  btn('sendReport','Share observation →','primary')+'<p id="feedback" role="status"></p><small>No name or device location requested.</small></aside>'+
  '<section class="map">'+tag('VAAPSI · Current conditions')+'<h2 id="returnReview" aria-live="polite" tabindex="-1"></h2><p>Check current access with local authorities before departure. PAHAAR has no official road clearance feed.</p><a href="https://hpsdma.hp.gov.in/" target="_blank" rel="noopener noreferrer">Himachal Pradesh disaster authority ↗</a>'+
- '<div class="rule">'+row(stops.join(' → '),btn('sync','Refresh now'))+'</div><div id="observations"></div><small class="rule">Reports refresh every 30 seconds. Weather refreshes every 10 minutes while this view is open.</small></section></div>'
+ '<div class="rule">'+row(stops.join(' → '),btn('sync','Refresh now'))+'</div>'+watchControl(i)+'<div id="observations"></div><small class="rule">Reports refresh every 30 seconds. Weather refreshes every 10 minutes while this view is open.</small></section></div>'
  updateLive()
 }
 
@@ -388,12 +390,11 @@ let saveInfo=Object.entries(state.plans).filter(([k])=>lab||k===id).map(([k,t])=
 let sim='<h3>Change the road</h3><small>Choose a scenario for 25 December. Applies to this route only.</small><div class="events">'+events.map((v,i)=>btn('weather'+i,v,r.event===i?'sel':'')).join('')+'</div>'+btn('reset','Reset scenario ↺')
 let message=closed?'Return road closed.':old?'Return unconfirmed.':r.issue?r.issue+'.':'Simulation · return fits at '+q.back+':00.'
 let hint=closed?'The '+stops[2]+'–'+stops[1]+' road closes from 15:00 to 18:00. Your morning route stays open.':old?'The last report has expired. Wait for a new report before planning this journey.':r.issue==='Over budget'?'This trip exceeds your limit by '+rs(r.cost-q.money)+'.':r.issue?'There is no visitor space left in this window.':'Both legs fit the simulated capacity. Conditions may change.'
-let z=K.replay(n)
 function units(type,count){
 let local=r.local,free=Math.max(0,count)
 return '<div class="rule">'+row(type,'<b>'+free+' free · '+local+' local</b>')+'<div class="units" aria-hidden="true">'+Array.from({length:10},(_,i)=>'<i class="'+(i<local?'local':i>=10-free?'free':'')+'"></i>').join('')+'</div></div>'
 }
-let stats=units('Outward',r.out-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.start===q.start?1:0))+(closed||old?'<p class="rule">Return · '+(closed?'Closed to all traffic':'Capacity unconfirmed')+'</p>':units('Return',r.back-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.back===q.back?1:0)))+'<small>Visitor capacity · Hatched for local demand including 3 reserved places. Solid · visitors. Outline · remaining. Restrictions override every slot.</small><div class="rule">'+tag('Modelled outcomes · separate replay')+'<p>12 visitors and 3 local cars request 10 places. Five visitors can change days.</p><label>Accepting another day · '+n+' of 5<input type="range" min="0" max="5" data-move="1" value="'+n+'"></label>'+row('<span>25 Dec · '+z.load[0]+'/10</span>','<span>26 Dec · '+z.load[1]+'/10</span>','<span>'+z.miss+' unresolved</span>')+'</div>'
+let stats=units('Outward',r.out-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.start===q.start?1:0))+(closed||old?'<p class="rule">Return · '+(closed?'Closed to all traffic':'Capacity unconfirmed')+'</p>':units('Return',r.back-(p&&!p.shared&&p.route===q.route&&p.day===day&&p.back===q.back?1:0)))+'<small>Visitor capacity · Hatched for local demand including 3 reserved places. Solid · visitors. Outline · remaining. Restrictions override every slot.</small>'+impactReplay(n)
 let alt=q.flex&&day===q.day?btn('pick'+other,'Compare another day →','primary'):btn('edit','Change preferences →','primary')
 let action=r.issue?alt:same?'<b>✓ Demo plan saved</b>':btn('save',p?'Switch demo plan →':'Save demo plan →','primary',busy||offline)
 let board=(lab?'<div class="compact">'+field('scenario','25 Dec simulation',events.map((v,i)=>[i,v])).replace(/ selected/g,'').replace('value="'+r.event+'"','value="'+r.event+'" selected')+'</div>':'')+tag('VAAPSI &nbsp; / &nbsp; '+day+' December 2026')+'<h2 class="'+(closed?'bad':old?'old':'')+'" tabindex="-1">'+message+'</h2><p>'+hint+'</p>'+advisory(q.route)+'<small>Demo road desk · '+(old?'Expired at 07:45':r.event?'Updated 08:10':'Updated 08:00')+' IST</small>'+

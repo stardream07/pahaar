@@ -22,6 +22,11 @@ try{
    await p.screenshot({path:'screenshots/'+width+'-'+label+'.png',fullPage:true})
   }
   await p.route('https://api.open-meteo.com/**',r=>r.fulfill({json:{current:{temperature_2m:-4,visibility:300,snowfall:7,time:Math.floor(Date.now()/1000)}}}))
+  await p.addInitScript(()=>Object.defineProperty(window,'Notification',{value:class{
+    static permission='granted'
+    static async requestPermission(){return 'granted'}
+    constructor(){window.alertCount=(window.alertCount||0)+1}
+  }}))
   await p.goto('http://127.0.0.1:3030/')
   await p.locator('#origin').fill('Bangalore')
   await p.locator('#origin').press('ArrowDown')
@@ -99,6 +104,16 @@ try{
   await x('save')
   await has(/Family A · 25 Dec saved · Kufri/)
   await x('lab')
+  const watch=p.locator('[data-watch]').first()
+  await watch.click({timeout:4000})
+  await has(/Stop alerts/)
+  assert.equal(await p.evaluate(()=>window.alertCount),1)
+  await watch.click()
+  const slider=p.locator('[data-move]')
+  await slider.press('Home')
+  await has(/5 still unresolved/)
+  await slider.press('End')
+  await has(/0 still unresolved/)
   if(width<=820)await p.locator('[data-key=scenario]').selectOption('2')
   else await x('weather2')
   await p.locator('h2').filter({hasText:/closed/}).waitFor()

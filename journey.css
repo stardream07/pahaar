@@ -265,3 +265,10 @@
 #pa .signal small{font-size:13px;line-height:1.5}
 #pa .signal.attention{border-left:3px solid var(--amber);padding-left:14px}
 #pa .signal.attention strong{color:var(--amber)}
+
+#pa .watch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:14px 0}
+#pa .watch button{background:none;color:inherit;border:1px solid currentColor;padding:10px 14px;min-height:44px}
+#pa .watch small{flex:1 1 190px;line-height:1.5}
+#pa .experiment label{display:block;margin:20px 0 8px}
+#pa .experiment input{display:block;width:100%;accent-color:#ffc187;height:32px}
+#pa .impactLane{margin-top:16px;font-size:14px}
