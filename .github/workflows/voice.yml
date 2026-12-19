@@ -1,0 +1,36 @@
+name: PAHAAR voice check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/voice.yml'
+permissions:
+  contents: read
+jobs:
+  listen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the narrator
+        run: |
+          python -m pip install --quiet kokoro-onnx==0.4.9 soundfile
+          for file in kokoro-v1.0.onnx voices-v1.0.bin; do
+            curl -fsSL --retry 3 -o "$file" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$file"
+          done
+          sha256sum kokoro-v1.0.onnx voices-v1.0.bin
+      - run: python voice.py
+        env:
+          OMP_NUM_THREADS: '2'
+      - name: Review short excerpts
+        run: |
+          sudo apt-get install -y ffmpeg > /dev/null
+          for part in snow search proof return closure sign; do
+            ffmpeg -loglevel error -i "spoken/$part.wav" -ar 16000 -ac 1 "$part.wav"
+            echo "AUDIO-$part"
+            base64 -w 3000 "$part.wav"
+            echo "AUDIO-END"
+          done
