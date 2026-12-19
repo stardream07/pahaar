@@ -1,0 +1,58 @@
+name: PAHAAR film
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'record.mjs'
+      - 'score.mjs'
+      - '.github/workflows/film.yml'
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      database:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.56.1 @aws-sdk/client-dynamodb
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg
+      - run: node record.mjs
+      - name: Encode and check the private cut
+        run: |
+          seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 film.webm)
+          echo "Duration $seconds"
+          awk -v d="$seconds" 'BEGIN { exit !(d > 65 && d < 177) }'
+          node score.mjs "$seconds"
+          mkdir release
+          ffmpeg -loglevel error -i film.webm -i score.wav -map 0:v -map 1:a -vf "fps=25,format=yuv420p" -c:v libx264 -preset veryfast -crf 17 -c:a aac -b:a 160k -movflags +faststart -shortest release/PAHAAR.mp4
+          ffmpeg -v error -xerror -i release/PAHAAR.mp4 -f null -
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration release/PAHAAR.mp4
+          cp SUBMISSION.md README.md result.json release/
+          git archive --format zip -o release/PAHAAR-source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PAHAAR-private
+          path: release/
+          retention-days: 14
+      - name: Check captured frames
+        if: always()
+        run: |
+          ffmpeg -loglevel error -pattern_type glob -i "stills/*.jpg" -vf "scale=480:270,tile=2x5" -frames:v 1 -q:v 4 preview.jpg
+          echo "PREVIEW-START"
+          base64 -w 3000 preview.jpg
+          echo "PREVIEW-END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames
+          path: stills/
+          retention-days: 7

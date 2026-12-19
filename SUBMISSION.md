@@ -1,0 +1,28 @@
+# PAHAAR | Come for the snow. Plan the way home.
+
+## Winter Hacks submission
+
+On a snowy holiday weekend, a family visiting Kufri and a resident getting home share the same road. If every visitor plans around the morning drive, who checks whether everyone can get back?
+
+PAHAAR starts with a departure town anywhere in India and a winter trip in Himachal Pradesh. Travellers can explore 175 places across 12 districts, adjust daily stops, and see which costs are still missing. VAAPSI checks outward and return capacity together on three simulated corridors. It protects at least three places in each ten-place window for residents.
+
+In the Christmas demonstration, two families compete for the final return place. Only one round trip is saved. A simulated closure then interrupts the return before Dhalli. The family can compare ₹7,400 on 25 December with ₹5,900 on 26 December for the same local car and one night's stay. Only their confirmation moves both legs. A separate interactive comparison shows who gets home as visitors voluntarily change dates.
+
+We used the AWS SDK for JavaScript and DynamoDB Local to test our Lambda handler. A conditional transaction checks the trip revision and saves both directions together. The recording shows the two actual responses and reads the saved plan back from DynamoDB Local. AWS SAM validates and builds the API Gateway, Lambda and DynamoDB template. The demo runs locally.
+
+Weather estimates from Open-Meteo and unverified community reports prompt travellers to check conditions. The recording uses a weather fixture. No road clearance, bookings, permits or safety guarantees are implied. Routes without sufficient data are marked “Needs confirmation”.
+
+## Credits and disclosure
+
+We used OpenAI ChatGPT and Codex for planning, programming, tests, writing and the recording workflow, and OpenAI image generation for original landscape artwork. The instrumental soundtrack is synthesised by score.mjs. Catalogue references are in pahaar-himachal.json. Weather data is attributed to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are DM Sans and Source Serif 4 from Google Fonts. Playwright controls the browser and FFmpeg encodes the demo.
+
+## YouTube details
+
+**Title**  
+PAHAAR | Can we get home after the snow? | AWS Winter Hacks 2026
+
+**Description**  
+Two families, one return slot, and a mountain road that closes before evening. See how PAHAAR plans a winter trip across Himachal Pradesh while protecting room for residents. Built with the AWS SDK for JavaScript, DynamoDB Local and AWS SAM.
+
+Winter simulation · Sample prices and road reports. The weather demonstration uses sample data.  
+Repository https://github.com/stardream07/pahaar
