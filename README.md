@@ -33,7 +33,12 @@ Simulation coverage is limited to the three pilot round trips by car or shared s
 
 Room rates cover four travellers per room. Local transport covers one car. Meals and the journey to the starting town are excluded. The separate demand replay counts households that could not shift dates.
 
+In Simulation, **Who gets home today?** compares first-come traffic with protected local capacity. Move the slider to test how many of five displaced visitor cars can move to the second day. This example does not edit the shared room.
+
 ## Live updates
+
+**Alert me for 2 hours** requests browser permission for the selected pilot route. A fresh snow or low-visibility estimate or a recent community report can trigger an immediate notification. Further alerts follow new reports or a returning weather warning. Stop alerts from the same route. Closing or reloading the tab clears all subscriptions. Background throttling and browser support affect delivery. There is no push service.
+
 
 Open **Live updates** from the welcome screen or the trip planner. The browser requests current model estimates directly from [Open-Meteo](https://open-meteo.com/) using approximate destination coordinates. This sends the destination and the browser's network address to the provider. Weather refreshes every ten minutes while visible. Missing or stale results are marked. The one-kilometre visibility threshold is a prompt to review conditions, not a driving rule.
 
@@ -69,6 +74,8 @@ node audit.mjs
 The audits capture four widths in screenshots/ and check route changes, reloads, closures, budget limits and offline mode. The journey audit also exercises every catalogue destination at 360 px, tests a missed connection and checks that a full shuttle cannot be oversold.
 
 ## AWS
+
+See [the recording guide](DEMO.md) for the submission walkthrough. GitHub Actions runs SAM validation and build, then invokes the handler against DynamoDB Local on port 8000. The persistence job tests concurrent saves, retry behaviour and a closure followed by a confirmed date switch. It uses no cloud credentials and deploys nothing.
 
 The SAM template serves the UI and JSON state endpoint through API Gateway and Lambda. DynamoDB stores one item per room. A conditional transaction checks its revision before replacing both travel legs together. Stale saves return HTTP 409.
 
