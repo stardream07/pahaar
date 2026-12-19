@@ -27,13 +27,13 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function home(){
    return '<div class="door firstlight"><div class="scene" aria-hidden="true"><div class="mist"></div><div class="light"></div><div class="coach"></div></div>'+
     '<header class="ridgehead"><span class="brand">'+mark+'</span><nav><button data-x="live"><i class="beacon"></i>Live updates</button>'+button('resume',htmlIcon('<path d="M6 3h12v18l-6-4-6 4Z"/>',17)+'My draft')+'</nav></header>'+
-    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1>'+
+    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1><p class="reason">Find a day that leaves room for the people who live here.</p>'+
     '<form id="searchTrip" class="ticket" autocomplete="off">'+
     searchBox('origin','From',cross,'Anywhere in India',originText)+
     '<span class="joiner" aria-hidden="true">→</span>'+searchBox('dest','To',pin,'Where in Himachal?',targetText)+
     '<button class="primary journeyGo" type="submit">Plan trip '+arrow+'</button></form>'+
     '<div id="directions-error" role="alert"></div><div class="paths">'+button('presets','Explore popular itineraries ↗')+button('discover','Browse all '+cat.places.length+' places')+'</div></div>'+
-    '<div class="edge"><span>Winter simulation · Sample prices and road reports</span>'+button('demo','<i></i> Christmas demo')+'</div></div>'
+    '<div class="edge"><span>Winter simulation · Sample prices and road reports</span>'+'<button type="button" data-x="residents">Who gets home?</button>'+button('demo','<i></i> Play the Christmas story')+'</div></div>'
  }
  function searchBox(k,label,icon,example,val){
   return '<div class="stopbox"><label for="'+k+'">'+icon+'<span>'+label+'</span></label><input id="'+k+'" value="'+esc(val)+'" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'+k+'List" placeholder="'+example+'" maxlength="85" required><div id="'+k+'List" class="picker" role="listbox" hidden></div></div>'
@@ -208,14 +208,17 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     const why=c?.issue||est.connection.issues[0]
     const unknown=transferNeeded()||est.connection.missing||est.days.some(a=>!a.check)
     const go=c&&!why&&!unknown
-    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'Simulation · '+d.back+':00 fits.':'Check the way back.'
-    const dest=est.days.at(-1)?.list.at(-1)
+    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'A '+d.back+':00 return fits.':'Check the way back.'
+    const dest=day.list.at(-1)
     const short=why?esc(why):unknown?'Check access and transfer times before setting out. Keep the return flexible.':
     'From '+(dest?name(dest):name(d.base))+' to '+name(d.base)+' · '+(day.q.shared?c.sharedBack+' shuttle seats':Math.max(0,c.back)+' visitor car '+(c.back===1?'slot':'slots'))+' before your plan. '+c.local+' local places protected.'
-    return '<section class="vaapsiTop">'+tag('Vaapsi / The way back')+
-      '<h3 class="'+(why?.startsWith('Return closed')?'bad':why||unknown?'old':'')+'">'+title+'</h3><p>'+short+'</p>'+
-      [...new Set(est.days.map(a=>a.q.route).filter(i=>i>=0))].map(advisory).join('')+
-      '<div class="jump"><button data-j="see:'+est.days.indexOf(day)+'">See return details ↓</button><button data-j="totals">Budget &amp; dates ↓</button></div></section>'
+    const idx=est.days.indexOf(day)
+    const routeCheck=c?roadTicket(day.q,c,why?.startsWith('Return closed'),why?.startsWith('Report'),K.routes[day.q.route].stops)+
+     '<small class="sourceLine">Schematic · Demo road desk · '+(why?.startsWith('Report')?'Expired 07:45':c.event?'08:10':'08:00')+' IST</small>':''
+    return '<section class="vaapsiTop">'+tag('VAAPSI &nbsp; / &nbsp; '+pretty(day.day))+
+      '<h3 class="'+(why?.startsWith('Return closed')?'bad':why||unknown?'old':'')+'">'+title+'</h3><p>'+short+'</p>'+routeCheck+
+      '<div class="jump">'+(c?button('vaapsi:'+idx,'Check both directions →','primary'):'')+button('see:'+idx,'Return details')+button('totals','Budget &amp; dates ↓')+'</div>'+
+      [...new Set(est.days.map(a=>a.q.route).filter(i=>i>=0))].map(advisory).join('')+'</section>'
  }
  function costs(){
    return isLocal()?{total:0,items:[],known:false,partial:false}:engine.costs(tripInputs(),d.group)
@@ -260,14 +263,14 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function preferences(){
    const extra=dayTrips[d.base]
    const oneMore=extra&&!d.stops.includes(extra)&&!d.exclude.includes(extra)
-   return '<div class="spread tailoring"><form class="paper" id="details">'+tag('02 / Personalise')+'<h2>Make it yours.</h2>'+
+   return '<div class="spread tailoring"><form class="paper" id="details">'+tag('02 &nbsp; / &nbsp; Personalise')+'<h2>When can you go?</h2>'+
     '<div class="twins">'+from()+'<div class="selected"><small>To · Himachal Pradesh</small>'+button('discover',esc(targetName())+' ↗')+'</div></div>'+
     '<div class="stopsLine">Base in <b>'+name(d.base)+'</b>'+ (d.stops.length?' · '+d.stops.map(name).join(' → '):get(d.base).manualOnly?' · Unverified stop':' · Suggest local stops')+' '+button('discover','Edit stops')+
     (oneMore?'<button type="button" data-extra="'+extra+'">+ Include '+name(extra)+'</button>':'')+'</div>'+
-    '<div class="twins">'+input('start','First day in the hills','date','min="2020-01-01" max="2099-12-31"')+
+    '<div class="twins basics">'+input('start','First day in the hills','date','min="2020-01-01" max="2099-12-31"')+
     input('days','Days in Himachal','number','min="1" max="30"')+
     input('group','Travellers','number','min="1" max="99"')+select('party','Group',['Solo','Couple','Family','Friends'])+
-    input('budget','Total group budget · ₹','number','min="0" max="99999999"')+
+    input('budget','Group budget · ₹','number','min="0" max="99999999"')+
     select('flex','Date flexibility',[[0,'Fixed'],[1,'± 1 day'],[2,'± 2 days'],[3,'± 3 days']])+'</div>'+
     transportFields()+
     '<h3>In the mountains</h3><div class="twins">'+select('mode','Local travel',['Car',['Shared','Shared shuttle'],'Bus','Taxi','Mixed'])+
@@ -281,18 +284,23 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     '<div class="twins">'+field('lastRide','Stop to base · min','number','Last day')+field('buffer','Extra time · min','number','Before departure')+'</div></div></details>'+
     '<details '+(d.tags.length||d.flags.length?'open':'')+'><summary>Interests &amp; access needs</summary>'+choices('tags',Object.keys(interests))+
     '<div class="rule">'+choices('flags',['Children','Older travellers','Limited mobility'])+'</div><small>Access needs limit days to two stops and filter out hiking suggestions. Verify accessibility locally.</small></details>'+
-    '<button type="submit" class="primary write" data-j="generate">Write my itinerary '+arrow+'</button></form>'+
-    '<section class="ink ticketSide"><div class="stub"><div class="trainArt" aria-hidden="true"></div><div id="preview">'+summary()+'</div></div></section></div>'
+    '<button type="submit" class="primary write" data-j="generate">Build my itinerary '+arrow+'</button></form>'+
+    '<section class="ink ticketSide"><div class="stub"><div class="trainArt" aria-hidden="true"></div><div id="preview">'+summary()+'</div><button type="submit" form="details" class="primary express">Build my itinerary '+arrow+'</button></div></section></div>'
  }
  function outward(est){
+   const local=isLocal()
+   return '<header class="passHead">'+tag('03 &nbsp; / &nbsp; Your travel journal')+
+   '<h2>'+(local?name(d.base)+' &amp; beyond':esc(shortOrigin())+' <em>→</em> '+esc(targetName()))+'</h2>'+
+   '<small>'+pretty(d.start)+' · '+d.days+(d.days===1?' day':' days')+' · '+d.group+(d.group===1?' traveller':' travellers')+' · '+esc(d.pace)+'</small>'+
+   '<div class="tripDigest">'+row('<span>'+(est.partial?'Known costs':'Estimated total')+'</span>','<strong>'+(est.known?rs(est.total):'Unpriced')+'</strong>')+
+   '<small>'+(est.total>d.budget?'Above your '+rs(d.budget)+' budget':est.partial?'Partial estimate · '+rs(d.budget)+' budget':'Within your '+rs(d.budget)+' budget')+'</small>'+button('totals','Check expenses ↓')+'</div>'+
+   '<div class="tools">'+button('prefs','Edit journey')+'<button type="button" data-print>Print or save PDF ↗</button></div></header>'
+ }
+ function access(est){
    const a=est.connection,local=isLocal()
    const startHour=a.before==null?null:(new Date(a.before+19800000)).getUTCHours()
    const night=!t.arrival&&startHour!==null&&(startHour<6||startHour>=22)
-   return '<header class="passHead">'+tag('03 / Your travel journal')+
-   '<h2>'+(local?name(d.base)+' &amp; beyond':esc(shortOrigin())+' <em>→</em> '+esc(targetName()))+'</h2>'+
-   '<small>'+pretty(d.start)+' · '+d.days+(d.days===1?' day':' days')+' · '+d.group+(d.group===1?' traveller':' travellers')+' · '+esc(d.pace)+'</small>'+
-   '<div class="tools">'+button('prefs','Edit journey')+'<button type="button" data-print>Print or save PDF ↗</button></div></header>'+
-   (!local?'<div class="intercity">'+tag('Getting there · '+esc(t.travel))+'<h3>'+pathToHill().map(esc).join(' → ')+'</h3>'+
+   return (!local?'<div class="intercity">'+tag('Getting there · '+esc(t.travel))+'<h3>'+pathToHill().map(esc).join(' → ')+'</h3>'+
    (transferNeeded()?'<p>Transfer unknown. '+button('transfer','Choose a station or airport →')+'</p>':'')+
    (a.before==null?'<small>Add journey hours in Edit journey to work out when to leave home.</small>':'<p>Estimated start from '+esc(shortOrigin())+' · <b>'+timeLabel(a.before)+'</b> IST · '+esc(tripInputs().duration)+' h to base.</p>')+
    (night?'<p class="night">That means travelling overnight. Consider arriving the day before and check the extra stay cost. '+button('timing','Edit arrival →')+'</p>':'')+
@@ -382,5 +390,5 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     d.mode=ride;show('trip','#return0')
    }
  },true)
- return {home,from,carryOrigin,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,homeward,ledger,impact,caution}
+ return {home,from,carryOrigin,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,access,homeward,ledger,impact,caution}
 }

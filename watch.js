@@ -53,21 +53,3 @@ setInterval(()=>{
  }
 },30000)
 
-function impactReplay(n){
- const z=K.replay(n),waiting=K.replay(0).miss
- function lane(label,local,cars){
-   return '<div class="impactLane">'+row('<span>'+label+'</span>','<b>'+local+' local · '+cars+' visitor</b>')+
-     '<div class="units" aria-hidden="true">'+Array.from({length:10},(_,i)=>'<i class="'+(i<local?'local':i<local+cars?'':'free')+'"></i>').join('')+'</div></div>'
- }
- const arrivals=12,residents=3,capacity=10
- const firstCars=Math.min(arrivals,capacity),firstLocals=Math.min(residents,capacity-firstCars)
- return '<section class="experiment rule">'+tag('Modelled comparison · one return window')+
- '<h3>Who gets home today?</h3><p>12 visitor cars arrive before 3 local cars. Only 10 can pass per day. The next day also needs 3 local places.</p>'+
- lane('25 Dec · first come',firstLocals,firstCars)+
- '<small>'+(residents-firstLocals)+' residents and '+(arrivals-firstCars)+' visitors miss this window.</small>'+
- lane('25 Dec · protected',residents,z.load[0]-residents)+
- '<small>All 3 local journeys fit. '+waiting+' visitor cars need another day.</small>'+
- '<label>Visitor cars accepting another day · '+n+' of '+waiting+'<input type="range" min="0" max="'+waiting+'" data-move="1" value="'+n+'"></label>'+
- lane('26 Dec · protected',residents,z.load[1]-residents)+
- '<p role="status">'+(waiting-z.miss)+' visitor trips moved · '+z.miss+' still unresolved</p><small>Illustrative demand only. This comparison runs separately from your saved trip.</small></section>'
-}

@@ -189,9 +189,9 @@ function journal(cat) {
     (manual?'<p>Unverified stop · confirm winter access locally.</p>':'')+
     '<div class="check" id="return'+i+'">'+tag('VAAPSI · '+d.out+':00 out / '+d.back+':00 return')+
     (c?'<p class="'+(closed?'bad':issues?'old':'')+'">'+esc(issues||'Both directions fit the simulation')+'</p>'+
-      route(closed,issues.startsWith('Report'),K.routes[a.q.route].stops)+
+      (d.plan.length===1?'':route(closed,issues.startsWith('Report'),K.routes[a.q.route].stops))+
       '<small>Demo road desk · '+(issues.startsWith('Report')?'Expired 07:45':c.event?'08:10':'08:00')+' IST · '+(issues.startsWith('Report')?'unconfirmed':Math.max(0,c.out))+' outward / '+(closed?'closed':issues.startsWith('Report')?'unconfirmed':Math.max(0,c.back))+' return car slots</small>'+
-      travel.impact(a,i)+button('vaapsi:'+i,'Open VAAPSI simulation →','primary')+button('updates:'+i,'Live updates ↗','reports'):
+      travel.impact(a,i)+(d.plan.length>1?button('vaapsi:'+i,'Open VAAPSI simulation →','primary'):'')+button('updates:'+i,'Live updates ↗','reports'):
       localAction(a))+'</div>'+inTown(a,i)+
     '<details '+(expanded===i?'open':'')+'><summary>Edit stops and expenses · '+(a.fields.some(f=>f.value!=null)?rs(a.subtotal):'Unpriced')+'</summary>'+editor+
     '<label>Pick a stop to add or replace with<select id="candidate'+i+'"><option value="">Choose a place</option>'+options(choices,'')+'</select></label>'+
@@ -254,8 +254,8 @@ function journal(cat) {
    let est=estimate(),alt=alternative(est),gap=d.budget-est.total
    previewRev=state.rev;previewDate=alt?.days[0].day
    const capacity=days=>Math.max(0,Math.min(...days.map(a=>a.check.issue?.startsWith('Return closed')?0:Math.min(a.check.out,a.check.back))))
-   return '<div class="spread pages"><section class="paper">'+travel.outward(est)+travel.passageBoard(est)+travel.caution(est)+
-   est.days.map(dayView).join('')+travel.homeward(est)+'</section><section class="ink"><div class="ledger">'+tag('Travel journal · group total')+
+   return '<div class="spread pages"><div class="paper">'+travel.outward(est)+'<section class="chapters">'+travel.caution(est)+travel.access(est)+
+   est.days.map(dayView).join('')+travel.homeward(est)+'</section></div><section class="ink">'+travel.passageBoard(est)+'<div class="ledger">'+tag('Travel journal · group total')+
    '<h2>'+(est.known?rs(est.total):'Unpriced')+'</h2><p>'+(est.partial?'Partial estimate · unknown costs excluded':'All categories included')+'</p>'+travel.ledger(est)+
    input('budget','Budget · ₹','number','min="0" max="99999999"')+
    '<p role="status">'+(gap<0?'Over by '+rs(-gap)+'. Reduce costs or raise the budget by this amount.':!est.known?'Enter expenses to calculate your balance.':rs(gap)+' remaining'+(est.partial?' before missing costs.':'.'))+'</p>'+
@@ -311,7 +311,8 @@ function journal(cat) {
  }
 
  let replayRoom,rev,winner,demoBusy=false
- async function demo(switchDay=false){
+ async function demo(action='demo'){
+   const switchDay=action==='switch',before=action==='race'
    if(demoBusy)return
    demoBusy=true;screen='replay'
    const page=content=>{if(screen==='replay')main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('resume','My draft')+button('simulation','Interactive simulation')+'</div><div class="journal"><section class="story '+(content.startsWith('<div class="cut">')?'reel':'')+'">'+content+'</section></div>'}
@@ -325,32 +326,47 @@ function journal(cat) {
    }
    try{
     let s
-    if(!switchDay){
+    if(!switchDay&&action!=='close'){
      replayRoom=crypto.randomUUID()
      const replies=await Promise.all(['A','B'].map(id=>send({kind:'save',rev:0,id,q})))
      s=await send(null)
      if(replies.filter(Boolean).length!==1||Object.keys(s.plans).length!==1)throw Error()
      winner=Object.keys(s.plans)[0]
-     s=await send({kind:'weather',event:2,route:0,rev:s.rev})
-    }else s=await send({kind:'save',id:winner,q:{...q,day:26},rev})
+     if(!before)s=await send({kind:'weather',event:2,route:0,rev:s.rev})
+    }else if(action==='close')s=await send({kind:'weather',event:2,route:0,rev})
+    else s=await send({kind:'save',id:winner,q:{...q,day:26},rev})
+    if(!s||!s.plans[winner]||s.plans[winner].day!==(switchDay?26:25))throw Error()
     rev=s.rev
     const first=K.check(K.fresh(),winner,q,25),next=K.check(s,winner,q,26),affected=K.check(s,winner,q,25)
     const loser=winner==='A'?'B':'A'
-    const unitStrip=Array.from({length:10},(_,i)=>'<i class="'+(i<first.local?'local':i===9?'won':'')+'"></i>').join('')
-    const sky='<div class="postcard">'+tag('Christmas · Shimla to Kufri')+'<h2>One road home.</h2></div>'
-    const race='<div class="race">'+tag('01 / The last return slot')+'<h3>Two families. One place.</h3>'+
-      '<p>Four people in each car, both leaving Shimla at 09:00. There are '+first.out+' slots out and just '+first.back+' left for the 16:00 return.</p>'+
-      '<div class="units">'+unitStrip+'</div><small>Hatched · '+first.local+' protected for residents<br>Blue · existing traffic &nbsp; Apricot · last visitor</small>'+
-      '<div class="rule">'+row('<b>Family '+winner+'</b>','Both legs saved ✓')+row('<span>Family '+loser+'</span>','<span>No return slot</span>')+'</div>'+
-      '<p>Both families tried to save at the same time. Only one request succeeded.</p></div>'
-    const options='<div class="comparePair">'+row('25 Dec · original','<b>'+rs(first.cost)+'</b>')+row('26 Dec · next day','<b>'+rs(next.cost)+'</b>')+
-      '<small>Save '+rs(first.cost-next.cost)+' · same times, one night and one car. Meals and travel to Shimla excluded.</small></div>'
-    page('<div class="cut">'+sky+race+'</div><div class="detour">'+tag('02 / VAAPSI · '+(switchDay?'26':'25')+' December 2026')+
-     '<h2 class="'+(switchDay?'':'bad')+'">'+(switchDay?'26 December confirmed':'16:00 return interrupted')+'</h2>'+
-     '<p>'+(switchDay?'Family '+winner+' now holds 26 December only. '+next.out+' outward and '+next.back+' return slots in the model before this save.':esc(affected.issue)+'. The morning journey stays open.')+'</p>'+
-     route(!switchDay,false,K.routes[0].stops)+
-     '<small>Demo road desk · 08:10 IST &nbsp; / &nbsp; Route schematic</small>'+options+
-     row(switchDay?'<b>Both legs moved together ✓</b>':button('switch','Confirm 26 December','primary'),button('demo','Replay ↻'))+'</div>')
+    const sky='<div class="postcard">'+tag('Christmas &nbsp; / &nbsp; Shimla to Kufri')+'<h2>One road home.</h2></div>'
+    const race='<div class="race">'+tag('25 December &nbsp; / &nbsp; 16:00 return')+'<h3>Two families. One place.</h3>'+
+     '<p>Both families leave at 09:00. There are '+first.out+' outward places but only '+first.back+' left on the way back.</p>'+
+     vehicleLine(first.local,10-first.local-first.back,true)+
+     '<small>Hatched · '+first.local+' local cars &nbsp; / &nbsp; Check mark · last visitor</small>'+
+     '<div class="raceList">'+row('<b>Family '+winner+'</b>','<span>Both legs saved ✓</span>')+row('<b>Family '+loser+'</b>','<span>No return slot</span>')+'</div>'+
+     '<p class="raceNote">Two simultaneous requests. Only one family could save the round trip.</p>'+
+     '<button data-x="residents" class="localLink">Who gets home? Explore the reserve →</button></div>'
+    const amount=first.cost-next.cost
+    const options='<div class="comparePair">'+
+     '<div><small>25 Dec · original</small><b>'+rs(first.cost)+'</b></div>'+
+     '<div><small>26 Dec · next day</small><b>'+rs(next.cost)+'</b></div>'+
+     '<div><small>'+(switchDay?'Saved':'You save')+'</small><b>'+rs(amount)+'</b></div>'+
+     '<small>Same times, one night and one car. Meals and travel to Shimla excluded.</small></div>'
+    const closed=affected.issue.startsWith('Return closed')&&!switchDay
+    const subtitle=before?'Both directions fit.':switchDay?'26 December confirmed':'16:00 return interrupted'
+    const hint=before?'Family '+winner+' has the last visitor place. Try closing the road for the evening.':switchDay?'Family '+winner+' now holds 26 December only. The original place has been released.':esc(affected.issue)+'. The morning journey stays open.'
+    page('<div class="cut">'+sky+race+'</div><div class="detour">'+tag('VAAPSI &nbsp; / &nbsp; '+(switchDay?'26':'25')+' December 2026')+
+     '<h2 tabindex="-1" class="'+(closed?'bad':'')+'">'+subtitle+'</h2><p>'+hint+'</p>'+
+     route(closed,false,K.routes[0].stops)+
+     '<small class="sourceLine">Demo road desk · '+(before?'08:00':'08:10')+' IST &nbsp; / &nbsp; Route schematic</small>'+
+     (before?'<div class="comparePair single">'+row('<b>09:00 out · 16:00 back</b>','<b>'+rs(first.cost)+'</b>')+
+     '<small>One night and one car. Meals and travel to Shimla excluded.</small></div>':options)+
+     row(before?button('close','Simulate a return closure →','primary'):switchDay?'<b>Both legs moved together ✓</b>':button('switch','Confirm 26 December →','primary'),button('race','Replay ↻'))+'</div>')
+    if(screen==='replay'&&action!=='demo'){
+      const title=$('.detour h2')
+      if(title){title.focus({preventScroll:true});if(innerWidth<=820&&action!=='race')title.scrollIntoView({block:'center'})}
+    }
    }catch{page('<p role="alert">The simulation could not complete. Your draft is unchanged.</p>'+button('demo','Retry'))}
    finally{demoBusy=false}
  }
@@ -379,7 +395,7 @@ function journal(cat) {
    if(a==='totals')return $('.ledger').scrollIntoView({block:'start'})
    if(a==='forward')return show('prefs')
    if(a==='home')return launch('home')
-   if(a==='demo'||a==='switch'){root.scrollIntoView({block:'start'});return demo(a==='switch')}
+   if(['demo','switch','race','close'].includes(a)){root.scrollIntoView({block:'start'});return demo(a)}
    if(a==='simulation')return launch('plan')
    if(a==='resume')return show(d.last||'discover')
    if(['discover','prefs','presets'].includes(a))return show(a)

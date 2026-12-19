@@ -38,6 +38,7 @@ jobs:
           node index.mjs --local &
           trap 'kill $!' EXIT
           curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3030/ -o /dev/null
+          PAHAAR_REVIEW=yes node visual-audit.mjs
           node journal-audit.mjs
           node journey-audit.mjs
           node audit.mjs
