@@ -28,10 +28,8 @@ jobs:
           OMP_NUM_THREADS: '2'
       - name: Review short excerpts
         run: |
-          sudo apt-get install -y ffmpeg > /dev/null
-          for part in snow search proof return closure sign; do
-            ffmpeg -loglevel error -i "spoken/$part.wav" -ar 16000 -ac 1 "$part.wav"
+          for part in snow visitor home search proof return closure sign; do
             echo "AUDIO-$part"
-            base64 -w 3000 "$part.wav"
+            base64 -w 3000 "spoken/$part.wav"
             echo "AUDIO-END"
           done

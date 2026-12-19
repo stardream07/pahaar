@@ -1,6 +1,6 @@
 """Create a private voice track per scene. No audio or script goes to a TTS service."""
 from pathlib import Path
-import json, re, os
+import json, re
 import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
@@ -10,7 +10,7 @@ out=Path("spoken")
 out.mkdir(exist_ok=True)
 script=json.loads(Path("narration.json").read_text())
 # Local place names, brand names and initialisms, for the English narrator.
-terms={"PAHAAR":"pəhˈɑːɹ","VAAPSI":"vˈɑːpsi","Kufri":"kˈʊfɹi","Dhalli":"dˈəli","Shimla":"ʃˈɪmlə","Delhi":"dˈɛli","AWS SDK":"ˌA dˈʌbəljuː ˈɛs, ˌɛs diː kˈA","DynamoDB":"dˈInəmO dˌiːbˈiː"}
+terms={"PAHAAR":"pəhˈɑːɹ","VAAPSI":"vˈɑːpsi","Kufri":"kˈʊfɹi","Dhalli":"dˈəli","Shimla":"ʃˈɪmlə","Delhi":"dˈɛli","AWS SDK":"ˈeɪ dˈʌbəljuː ˈɛs, ˌɛs diː kˈeɪ","DynamoDB":"dˈaɪnəmoʊ dˌiːbˈiː"}
 def phonemes(text):
     text=text.translate(str.maketrans({"’":"'","“":"","”":""})).replace("it's, ","it's ")
     # Keep sentence intonation and punctuation by phonemizing whole clauses.
@@ -27,7 +27,7 @@ lengths={}
 for key,line in script.items():
     ph=phonemes(line)
     print(key,ph,flush=True)
-    data,sr=model.create(ph,voice="af_heart",speed=1.0,lang="en-us",is_phonemes=True)
+    data,sr=model.create(ph,voice="af_heart",speed=(.88 if key in {"snow","visitor","home","brand","end","sign"} else .95),lang="en-us",is_phonemes=True)
     active=np.flatnonzero(np.abs(data)>.008)
     data=data[max(0,active[0]-int(sr*.08)):active[-1]+int(sr*.15)]
     assert np.isfinite(data).all() and len(data)>sr
