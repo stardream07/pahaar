@@ -5,13 +5,17 @@ on:
     paths:
       - 'record.mjs'
       - 'score.mjs'
+      - 'stage.html'
+      - 'voice.py'
+      - 'mix.py'
+      - 'narration.json'
       - '.github/workflows/film.yml'
 permissions:
   contents: read
 jobs:
   record:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     services:
       database:
         image: amazon/dynamodb-local:latest
@@ -24,32 +28,65 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1.56.1 @aws-sdk/client-dynamodb
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get install -y ffmpeg
-      - run: node record.mjs
-      - name: Encode and check the private cut
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the narrator
         run: |
-          seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 film.webm)
-          echo "Duration $seconds"
-          awk -v d="$seconds" 'BEGIN { exit !(d > 65 && d < 177) }'
-          node score.mjs "$seconds"
+          python -m pip install --quiet kokoro-onnx==0.6.1 soundfile
+          for file in kokoro-v1.0.onnx voices-v1.0.bin; do
+            curl -fsSL --retry 3 -o "$file" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$file"
+          done
+          echo 'beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx' | sha256sum -c -
+          echo 'bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin' | sha256sum -c -
+      - run: python voice.py
+        env:
+          OMP_NUM_THREADS: '2'
+      - name: Film the interactive journey
+        run: node record.mjs
+      - name: Mix, encode and verify
+        run: |
           mkdir release
-          ffmpeg -loglevel error -i film.webm -i score.wav -map 0:v -map 1:a -vf "fps=25,format=yuv420p" -c:v libx264 -preset veryfast -crf 17 -c:a aac -b:a 160k -movflags +faststart -shortest release/PAHAAR.mp4
+          python mix.py
           ffmpeg -v error -xerror -i release/PAHAAR.mp4 -f null -
-          ffprobe -v error -show_entries stream=codec_name,width,height,duration release/PAHAAR.mp4
-          cp SUBMISSION.md README.md result.json release/
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,channels release/PAHAAR.mp4
+          ffmpeg -hide_banner -nostats -i release/PAHAAR.mp4 -filter:a ebur128=peak=true -vn -f null - 2>&1 | tail -n 13
+          cp SUBMISSION.md README.md WINTER-PLAN.md result.json narration.json release/
           git archive --format zip -o release/PAHAAR-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
           name: PAHAAR-private
           path: release/
-          retention-days: 14
-      - name: Check captured frames
+          retention-days: 30
+      - name: Direct video download
+        uses: actions/upload-artifact@v7
+        with:
+          path: release/PAHAAR.mp4
+          archive: false
+          retention-days: 30
+      - name: Inspect frames and mix
         if: always()
         run: |
-          ffmpeg -loglevel error -pattern_type glob -i "stills/*.jpg" -vf "scale=480:270,tile=2x5" -frames:v 1 -q:v 4 preview.jpg
+          if test -e stills/failure.jpg; then
+            ffmpeg -loglevel error -i stills/failure.jpg -vf scale=880:-2 -q:v 4 preview.jpg
+          elif test -f release/PAHAAR.mp4; then
+            ffmpeg -loglevel error -i release/PAHAAR.mp4 -vf "fps=1/6,scale=448:252,tile=3x9" -frames:v 1 -q:v 3 preview.jpg
+          else
+            exit 0
+          fi
           echo "PREVIEW-START"
           base64 -w 3000 preview.jpg
           echo "PREVIEW-END"
+          if test -f release/PAHAAR.mp4; then
+            for part in snow closure; do
+              from=$(python -c "import json;print(next(t['at'] for t in json.load(open('edit.json'))['timeline'] if t['key']=='$part')-.15)")
+              ffmpeg -loglevel error -ss "$from" -t 9 -i release/PAHAAR.mp4 -vn -ar 16000 -ac 1 "$part.wav"
+              echo "AUDIO-$part"
+              base64 -w 3000 "$part.wav"
+              echo "AUDIO-END"
+            done
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

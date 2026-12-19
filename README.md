@@ -6,6 +6,10 @@ PAHAAR checks a family's outbound and return windows together. The model protect
 
 **Winter simulation · Sample prices and road reports.** This is a two-day model for 25–26 December 2026. It does not provide bookings, permits, live advisories or road safety predictions.
 
+## One road home
+
+[Read the implementation plan](WINTER-PLAN.md) and [follow the narrated demonstration](DEMO.md). The film uses a synthetic voice, English captions and a locally generated score. The AWS SDK demonstration uses a real conditional transaction in DynamoDB Local. Nothing is sent to a speech service.
+
 ## Run locally
 
 Use Node.js 22. The local server and engine tests need no packages.
@@ -90,4 +94,4 @@ Open the Address output. Check a saved room in DynamoDB and its revision in Lamb
 
 ## Credits
 
-Built with OpenAI Codex and original OpenAI-generated winter illustrations. DM Sans and Source Serif 4 are loaded through Google Fonts with system fallbacks. Playwright powers the optional browser checks.
+Built with OpenAI ChatGPT and Codex and original OpenAI-generated winter illustrations. The narration uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) with kokoro-onnx. See [submission credits](SUBMISSION.md). DM Sans and Source Serif 4 are loaded through Google Fonts with system fallbacks. Playwright powers the optional browser checks.

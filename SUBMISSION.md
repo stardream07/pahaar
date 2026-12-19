@@ -2,7 +2,7 @@
 
 ## Winter Hacks submission
 
-On a snowy holiday weekend, a family visiting Kufri and a resident getting home share the same road. If every visitor plans around the morning drive, who checks whether everyone can get back?
+I grew up in a hill station. When it snows, a visitor asks, “Where can we see it?” Someone on the bus home asks, “Will I get back tonight?” Around Shimla, queues build, rooms get expensive and one icy stretch can interrupt the journey into upper Himachal. We built PAHAAR to give families a reason to shift their trip before they join the queue.
 
 PAHAAR starts with a departure town anywhere in India and a winter trip in Himachal Pradesh. Travellers can explore 175 places across 12 districts, adjust daily stops, and see which costs are still missing. VAAPSI checks outward and return capacity together on three simulated corridors. It protects at least three places in each ten-place window for residents.
 
@@ -14,7 +14,7 @@ Weather estimates from Open-Meteo and unverified community reports prompt travel
 
 ## Credits and disclosure
 
-We used OpenAI ChatGPT and Codex for planning, programming, tests, writing and the recording workflow, and OpenAI image generation for original landscape artwork. The instrumental soundtrack is synthesised by score.mjs. Catalogue references are in pahaar-himachal.json. Weather data is attributed to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are DM Sans and Source Serif 4 from Google Fonts. Playwright controls the browser and FFmpeg encodes the demo.
+We used OpenAI ChatGPT and Codex for planning, programming, tests, writing and the recording workflow, and OpenAI image generation for original landscape artwork. The narrator reads our first-person story using the synthetic af_heart voice from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) with [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The original instrumental score is synthesised by score.mjs. Catalogue references are in pahaar-himachal.json. Weather data is attributed to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are DM Sans and Source Serif 4 from Google Fonts. Playwright controls the browser and FFmpeg encodes the demo.
 
 ## YouTube details
 

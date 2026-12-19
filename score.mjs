@@ -16,11 +16,12 @@ function key(at,midi,gain,hold,pan,soft=false){
 const chords=[[38,57,62,66],[35,54,59,62],[31,50,57,59],[33,52,57,62],[38,54,57,64],[30,49,57,61],[31,50,55,59],[33,52,57,61]]
 const phrase=[74,76,78,81,78,76,74,71,69,71,74,76,73,69,66,69]
 for(let bar=0;bar*4<seconds;bar++){
- const t=bar*4,c=chords[bar%8]
+ const t=bar*4,c=seconds-t<6?chords[0]:chords[bar%8]
  key(t,c[0],.098,7,0,true)
  key(t+.2,c[0]+7,.039,6,.12,true)
- for(let j=0;j<4;j++)key(t+j*.82,c[[1,2,3,2][j]],.054,4,j%2?.28:-.27)
- if(bar%4!==3)for(let j=0;j<2;j++){
+ if(seconds-t<6){key(t+.8,74,.062,6,-.15);key(t+1.6,69,.042,6,.12);break}
+ for(let j=0;j<(bar%8===6?2:4);j++)key(t+j*.82,c[[1,2,3,2][j]],.054,4,j%2?.28:-.27)
+ if(bar%4!==3&&bar%8!==4&&bar%8!==5)for(let j=0;j<2;j++){
  const note=phrase[(bar*2+j)%16]
  key(t+.47+j*1.66,note,.053,4,.05)
  key(t+.87+j*1.66,note,.012,3,-.38)

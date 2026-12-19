@@ -62,7 +62,7 @@
 #pa .pages .intercity .night button{min-height:32px}
 #pa .journal .paper .passHead h2{margin-bottom:10px}
 #pa .passHead>small{font-size:16px}
-#pa .pages .vaapsiTop{margin:0;padding:clamp(32px,3vw,64px) 8% 24px;background:linear-gradient(0deg,var(--pine) 0%,#0b202b72 70%),linear-gradient(90deg,#071f29e8,#041b2850),var(--land) 70% 23%/cover;background-repeat:no-repeat;background-size:100% 260px}
+#pa .pages .vaapsiTop{margin:0;padding:clamp(32px,3vw,64px) 8% 24px}
 #pa .pages .vaapsiTop h3{font-size:clamp(34px,3vw,55px);text-wrap:balance}
 #pa .vaapsiTop>p{max-width:48ch}
 #pa .vaapsiTop .jump{margin-top:18px;align-items:center}
@@ -94,7 +94,7 @@
 #pa .windows>div:first-child b{color:var(--ice)}
 #pa .windows span{font-size:15px}
 #pa .sourceLine{font-size:13px;letter-spacing:.025em;color:#c3d7dd}
-#pa .routeDesk .map{padding:clamp(30px,3vw,60px) clamp(36px,5.4vw,130px);background:linear-gradient(0deg,var(--pine),transparent),linear-gradient(90deg,#071f29ee,#041b282b),var(--land) right 15%/cover;background-repeat:no-repeat;background-size:100% 236px}
+#pa .routeDesk .map{padding:clamp(30px,3vw,60px) clamp(36px,5.4vw,130px)}
 #pa .map .outlook h2{margin:10px 0}
 #pa .map .outlook p{max-width:60ch}
 #pa .map .fareBar,#pa .map .reserveNote{border-top:1px solid #7497a26e;padding:14px 0}
@@ -264,4 +264,42 @@
  #pa .pages .vaapsiTop,#pa .pages .passHead,#pa .pages .chapters{background:white;color:var(--pine);padding:0}
  #pa .pages .vaapsiTop:before,#pa .watch,#pa .cars{display:none}
  #pa .windows b,#pa .sourceLine,#pa .pages .vaapsiTop .tag{color:inherit!important}
+}
+
+@media(min-width:821px) and (max-height:820px){
+ #pa .bar{padding-block:4px}
+ #pa .journal .trainArt{height:21vh}
+ #pa .counterfoil{padding-top:16px}
+ #pa .counterfoil .viaLine{margin:16px 0 10px}
+ #pa .counterfoil .viaLine li{padding-bottom:10px}
+ #pa .counterfoil h2{margin:11px 0;font-size:40px}
+ #pa .express{margin-bottom:18px}
+ #pa .routeDesk .map{padding-block:25px}
+ #pa .routeDesk .roadTicket .route{max-height:28vh}
+ #pa .reel .postcard{min-height:146px;padding-block:21px}
+ #pa .reel .race,#pa .reel .detour{padding-block:24px}
+ #pa .journal .reel{min-height:calc(100svh - 82px)}
+ #pa .detour .comparePair{margin:12px 0 16px;padding:14px 0}
+ #pa .localStudy .experiment{padding-block:20px}
+ #pa .localStudy .impactLane{margin-top:10px;padding-top:12px}
+ #pa .localStudy .cars{margin:7px 0}
+ #pa .experiment label{margin-top:12px}
+ #pa .localStudy .tomorrow p{margin-top:6px}
+ #pa .localStudy .experiment h3{margin:6px 0}
+ #pa .localStudy .experiment>p{margin:8px 0}
+ #pa .localStudy .experiment>small{font-size:13px}
+ #pa .localStudy>section:first-child{padding:7%}
+}
+@media(max-width:820px){
+ #pa .pages .vaapsiTop .jump button[data-j=totals]{display:none}
+ #pa .pages .vaapsiTop .jump{gap:0 8px;justify-content:start}
+ #pa .pages .vaapsiTop .jump .primary{padding:10px 14px;font-size:14px}
+ #pa .localStudy>section:first-child p{font-size:14px}
+ #pa .firstlight .paths{background:linear-gradient(90deg,#061a2875,transparent);text-shadow:0 1px 3px #031624}
+ #pa .edge button{min-height:44px}
+}
+@media(max-width:380px){
+ #pa .pages .vaapsiTop .jump .primary{padding:9px 12px}
+ #pa .windows>div{gap:1px 6px}
+ #pa .experiment .impactLane .line{font-size:13px}
 }

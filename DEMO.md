@@ -1,21 +1,18 @@
-# PAHAAR · 2 minute 45 second recording guide
+# One road home
 
-Use a fresh browser profile and sample data. Keep the simulation disclosure visible. Prepare a passing PAHAAR checks run and hide account details before recording.
+The film follows a family planning Christmas in Kufri and asks what that plan means to a resident trying to get home. The first-person words reflect the project creator's hill-station perspective. The reading uses a synthetic voice.
 
-| Time | Show | Narration |
-| --- | --- | --- |
-| 0:00–0:15 | Winter landscape, then enter Delhi and Kufri | “My family wants to see the snow. Someone who lives here needs the same road to get home. Who has a place on the way back?” |
-| 0:15–0:35 | Personalise a family trip and open the daily expenses | “We separate travel to Shimla from the mountain journey. Where we lack evidence, the plan asks for confirmation.” |
-| 0:35–1:10 | Open Christmas demo and run the competing saves | “Two families want the last visitor return slot. Both can travel out. Only one round trip can be saved. Three local places stay protected.” |
-| 1:10–1:35 | Pause on the interrupted return line, compare dates, then confirm | “The simulated closure breaks the return. The original plan stays visible until the family agrees to move. Moving from Christmas to the 26th cuts the sample price from ₹7,400 to ₹5,900. That's ₹1,500 less.” |
-| 1:35–1:55 | Simulation, Who gets home today? Move the slider from zero to five | “In this separate example, twelve visitor cars arrive before three residents. With a reserve, the three residents fit. Five visitors need another day. Watch the unresolved count fall as families opt in.” |
-| 1:55–2:10 | Live updates, source, report age and alert control | “Weather estimates and community observations can prompt a recheck. Neither verifies whether the road is open.” |
-| 2:10–2:40 | Show SAM build output, then the persistence job's DynamoDB Local logs. If deployed, show the deployed app and DynamoDB revision changing instead. | “Our Lambda handler checks a room revision when writing both directions. Here two simultaneous requests produce one successful save. A retry can't take a second place.” |
-| 2:40–2:45 | Return to landscape | “Come for the snow. Plan the way home.” |
+## Play the story
 
-## Release gate
+1. Start the app with Node.js 22 using `node index.mjs --local`. Open http://127.0.0.1:3030/.
+2. Choose Delhi and Kufri, keep four travellers and ₹8,000, then build the itinerary. Check expenses to see what is missing. Open VAAPSI and review the windows.
+3. Select **Try the Christmas race** under the route. In this isolated simulation the app sends both saves at once. One family takes the last place. Select **Simulate a return closure**, compare dates, then confirm 26 December. The welcome page's Christmas story also offers a one-click route directly to the disruption.
+4. Open **Who gets home?** and move the slider. This separate example illustrates the effect of reserving capacity without changing the original draft.
 
-- Record actual AWS use. Label DynamoDB Local as local testing. A successful SAM build alone does not demonstrate a cloud deployment.
-- Check the final video runs under three minutes. Verify the public or unlisted YouTube link and public repository in a signed-out browser.
-- Check rights and credits for code, catalogue, fonts and images. List AI tools used. Remove private data before making the repository public.
-- Submit the repository, video and short writeup once through the event form before its stated deadline.
+## Reproduce the private recording
+
+Use the **PAHAAR film** workflow with read-only repository permission. It downloads the named voice model and runs speech inference on the runner. Playwright records the actual interface with a sample weather response against an isolated DynamoDB Local table. The database segment is composed from the HTTP responses and consistent reads collected during that run. AWS cloud resources are not created.
+
+The job provides a standalone MP4, a private ZIP with the source archive, English captions, recording evidence and submission text, and a set of stills. Review the video before publishing. The AWS checks and the browser matrix run in **PAHAAR checks**.
+
+The film is a simulation. No journey is booked. No official road conditions or live hotel inventory are claimed.
