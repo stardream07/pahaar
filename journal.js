@@ -87,6 +87,7 @@ function journal(cat) {
        }
      }
    })
+   d.plan.forEach((list,i)=>{if(list.slice().sort().join()!==days[i]?.slice().sort().join())clearVisitCosts(i)})
    d.plan=days;d.stops=days.flat();d.preset='edited';if(!get(d.base).manualOnly&&days.some(x=>!x.length))notice='Open days need a manually selected stop. Add one in Edit stops or change the base.'
  }
  const costKey=(i,j)=>i+'-'+j+(j===1&&d.mode!=='Car'?'-'+d.mode:'')
@@ -371,7 +372,7 @@ function journal(cat) {
  }
  function click(code){
    const [a,k,next]=code.split(':');notice=''
-   if(a==='find'){travel.carryOrigin();return match.begin()}
+   if(a==='find')return match.begin($('#origin')?.value.trim())
    if(a==='choose')return match.choose(+k)
    if(a==='remember')return confirmTrip('save')
    if(a==='recover')return confirmTrip('replace',+k,next)
@@ -428,7 +429,10 @@ function journal(cat) {
    }
    if(a==='exclude')d.exclude=toggle(d.exclude,k)
    if(a==='must')d.must=toggle(d.must,k)
-   if(a==='stop'){d.auto=d.auto?.filter(x=>x!==k);d.stops=toggle(d.stops,k);if(!d.stops.includes(k))d.plan=d.plan.map(list=>list.filter(x=>x!==k))}
+   if(a==='stop'){
+     d.auto=d.auto?.filter(x=>x!==k);d.stops=toggle(d.stops,k)
+     if(!d.stops.includes(k))d.plan=d.plan.map((list,i)=>{if(list.includes(k))clearVisitCosts(i);return list.filter(x=>x!==k)})
+   }
    if(a==='generate'){
      if(!$('#details').reportValidity())return
      travel.redraw()
@@ -469,7 +473,7 @@ function journal(cat) {
    if(e.target.id==='find'){query=e.target.value;$('#matches').innerHTML=pickList()}
  },true)
  root.addEventListener('change',e=>{
-   if(screen!=='journal')return
+   if(screen!=='journal'||e.target.form?.id==='wish')return
    e.stopImmediatePropagation()
    const el=e.target,{f,choice,cost,extraCost}=el.dataset
    notice=''

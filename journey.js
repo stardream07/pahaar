@@ -15,7 +15,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  const pairs={'kufri':'shimla','solang-valley':'manali','mcleod-ganj':'dharamshala','khajjiar':'dalhousie','tirthan-valley':'jibhi'}
  const byArea={'Shimla town':'shimla','Kufri and Dhalli':'shimla','Manali':'manali','Solang and upper Beas':'manali','Dharamshala and McLeod Ganj':'dharamshala','Dalhousie and Khajjiar':'dalhousie','Kasauli and Barog':'kasauli','Spiti Valley':'kaza','Palampur':'palampur','Parvati Valley':'kasol','Mandi and Rewalsar':'mandi','Chamba':'chamba','Banjar and Tirthan':'jibhi','Hamirpur':'hamirpur','Bilaspur':'bilaspur','Una':'una'}
  const dayTrips={shimla:'kufri',manali:'solang-valley',dalhousie:'khajjiar',dharamshala:'mcleod-ganj',jibhi:'tirthan-valley'}
- const isLocal=()=>!t.origin.trim()||norm(t.origin.split(',')[0])===norm(get(d.base).name)
+ const isLocal=()=>v.local(t,get(d.base).name)
  const transferNeeded=()=>!isLocal()&&!t.via.trim()&&['Flight','Train'].includes(t.travel)
  const transferLabel=()=>t.travel==='Flight'?'Choose an airport':'Choose a station'
  const pathToHill=()=>[t.origin,transferNeeded()?transferLabel():t.via,get(d.base).name].filter(Boolean).filter((v,i,a)=>!i||norm(v)!==norm(a[i-1]))

@@ -3,7 +3,8 @@
 export function holiday(cat,engine,K) {
  const by=new Map(cat.places.map(p=>[p.id,p]))
  const move=(s,n)=>{const t=new Date(s+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
- const same=(a,b)=>a.split(',')[0].trim().toLowerCase().replace(/^simla$/,'shimla')===b.trim().toLowerCase()
+ const normal=s=>s.split(',')[0].normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^simla$/,'shimla')
+ const same=(a,b)=>normal(a)===normal(b)
  const local=(t,base)=>!t.origin.trim()||same(t.origin,base)
  const leading=(t,base)=>local(t,base)?0:1
  const pilot=[['shimla','kufri'],['manali','solang-valley'],['dalhousie','khajjiar']]
@@ -53,6 +54,7 @@ export function holiday(cat,engine,K) {
  ['palampur','palampur-tea-gardens','Tea country & Andretta','quiet','Stay on public paths and confirm garden or studio access.',5],
  ['chamba','bhuri-singh-museum','Miniatures & old Chamba','town','Verify museum hours and temple etiquette.',6],
  ['kasauli','barog','Pines along the railway','quiet','Check train timings separately and stay off the tracks.',7],
+ ['shimla','mall-road-shimla','Woollens & the Gaiety Theatre','town','Check pedestrian access on the Mall and plan a warm break.',0],
  ['shimla','the-ridge','Old Shimla on foot','town','Confirm pedestrian access, lifts and steps near the Ridge.',0],
  ['dharamshala','norbulingka-institute','Craft & colour in Kangra','town','Confirm studio hours and permission for photos.',3],
  ['jibhi','tirthan-valley','A slow weekend in Banjar','quiet','Confirm winter access with your host before choosing a riverside walk.',2],
@@ -69,10 +71,13 @@ export function holiday(cat,engine,K) {
  function recommend(d,state){
   const seen=new Set(),t=d.travelPlan
   return profiles.map(([base,stop,title,crowd,winter,art])=>{
-    const from=by.get(base),p=by.get(stop),away=leading(t,from.name),days=d.days-2*away
+    const from=by.get(base),p=by.get(stop)
+    if(!from)return
+    const away=leading(t,from.name),days=d.days-2*away
     if(!p||p.manualOnly||from.manualOnly||d.exclude.includes(stop)||d.exclude.includes(base)||days<1)return
     const route=corridor(base,stop),day=move(d.start,away)
     const fit=d.tags.filter(x=>matches(p,x)||x==='Peace'&&crowd==='quiet')
+    if(d.tags.length&&!fit.length)return
     const ref=engine.lookup(t.origin,from.name,t.travel),check=route>=0&&supported(day)&&d.group<=6&&['Car','Shared'].includes(d.mode)?
        K.check(state,'A',{route,start:d.out,back:d.back,people:d.group,money:Number.MAX_SAFE_INTEGER,shared:d.mode==='Shared'},Number(day.slice(-2))):null
     const quote=check?.cost

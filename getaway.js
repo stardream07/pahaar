@@ -4,13 +4,14 @@ function getaway({d,cat,travel,v,book,esc,name,button,options,pretty,interests,s
  let request
  const key='pahaar-getaway-1'
  const region=(n)=>n<0?'<div class="print generic" aria-hidden="true"></div>':'<div class="print" aria-hidden="true" style="--x:'+n%2+';--y:'+Math.floor(n/2)+'"></div>'
- function begin(){
+ function begin(origin){
    try{request=JSON.parse(localStorage.getItem(key))}catch{}
    if(!request||!request.travelPlan){
     request={...structuredClone(d),start:v.move(d.start,travel.isLocal()?0:-1),days:d.days+(travel.isLocal()?0:2)}
     if(!request.travelPlan.origin){request.days=Math.max(3,request.days);request.start=v.move(d.start,-1)}
    }
-   if(d.travelPlan.origin)request.travelPlan.origin=d.travelPlan.origin
+   if(origin)request.travelPlan.origin=origin
+   request.exclude=[...d.exclude]
    return show('find')
  }
  function form(){
@@ -40,7 +41,7 @@ function getaway({d,cat,travel,v,book,esc,name,button,options,pretty,interests,s
    request.exclude=[...d.exclude]
    try{localStorage.setItem(key,JSON.stringify(request))}catch{}
  }
- root.addEventListener('change',e=>{if(e.target.form?.id==='wish')read(e.target.form)})
+ root.addEventListener('change',e=>{if(e.target.form?.id==='wish'&&e.target.form.checkValidity())read(e.target.form)},true)
  root.addEventListener('submit',e=>{
   if(e.target.id!=='wish')return
   e.preventDefault()
@@ -58,11 +59,12 @@ function getaway({d,cat,travel,v,book,esc,name,button,options,pretty,interests,s
    return '<section class="paper matches">'+tag('02 / Your shortlist')+'<div class="headline"><h2>From '+esc(t.origin.split(',')[0])+' to the hills.</h2>'+button('find','Change answers')+'</div>'+
     '<p>'+pretty(q.start)+' · '+q.days+' days · '+q.group+' travelling · '+rs(q.budget)+' for everyone</p>'+
     results.map((r,i)=>{
-     const why=r.fit.length?r.fit.join(' & ').toLowerCase():'a change of scenery'
+     const why=r.fit.length?r.fit.join(' & ').toLowerCase():r.crowd==='quiet'?'time away from busy centres':r.crowd==='town'?'local history and culture':'a first winter trip'
+     const fit=q.crowd==='Quiet'&&r.crowd==='quiet'?'A slower setting matches your preference for quiet. ':q.pace==='Relaxed'?'One main stop gives you time to rest. ':r.ref?.hours?'Your journey fits around a full day out. ':''
      const dayOf=pretty(r.day)
      return '<section class="pick">'+region(r.art)+'<div>'+tag('0'+(i+1)+' / '+name(r.base)+' · '+(r.crowd==='quiet'?'Slower pace':r.crowd==='town'?'Local culture':'Winter favourite'))+
       '<h3>'+name(r.stop)+'</h3><strong>'+esc(r.title)+'</strong><p>For '+esc(why)+' · '+esc(guide.describe(book(r.stop),q.tags))+'</p>'+
-      '<p class="tip">'+esc(r.winter)+(q.flags.length?' Check steps and transport assistance directly.':'')+'</p>'+
+      '<p class="tip">'+esc(fit+r.winter)+(q.flags.length?' Check steps and transport assistance directly.':'')+'</p>'+
       '<small>'+r.days+' sightseeing day'+(r.days>1?'s':'')+' from '+dayOf+(r.ref?' · ≈ '+r.ref.km+' km to '+name(r.base)+(r.ref.hours?' · '+r.ref.hours+' h each way':''):' · Check travel time')+'</small>'+
       '<p class="estimate">'+(r.quote!=null?'<b>'+rs(r.quote)+'</b> sample · one night'+(q.mode==='Car'?' + local car':' only')+'<small>Partial estimate. Other nights, meals, activities and getting there still need prices.</small>':'<b>Needs quotes</b><small>Budget guide · '+rs(Math.floor(q.budget/q.days/q.group))+' per person per day including travel. This is your spending limit.</small>')+'</p>'+
       button('choose:'+i,'Plan '+name(r.stop)+' →',i?'underline':'primary')+'</div></section>'
@@ -73,7 +75,7 @@ function getaway({d,cat,travel,v,book,esc,name,button,options,pretty,interests,s
    if(!r)return
    if(d.plan.length&&!confirm('Replace the working draft with '+book(r.stop).name+'? Your saved itinerary stays unchanged.'))return
    const {party,pace,group,mode,budget,crowd,tags,flags,travelPlan}=request
-   Object.assign(d,{party,pace,group,mode,budget,crowd,tags,flags,start:r.day,days:r.days,base:r.base,stops:[r.stop],plan:[],locks:[],must:[],auto:[],money:{},retreat:[],preset:'',shortDays:undefined,stayFinal:true})
+   Object.assign(d,{party,pace,group,mode,budget,crowd,tags,flags,out:request.out,back:request.back,start:r.day,days:r.days,base:r.base,stops:[r.stop],plan:[],locks:[],must:[],auto:[],money:{},retreat:[],preset:'',shortDays:undefined,stayFinal:true})
    Object.assign(d.travelPlan,travelPlan,{target:r.stop,quotes:{}})
    generate()
    travel.updateEntry();save();show('trip')

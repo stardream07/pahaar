@@ -52,13 +52,13 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    const quote=k=>est.extras.find(x=>x.k===k)?.value
    const cost=back?quote('lastFood'):quote('firstFood')
    const fixedFlight=['Train','Flight'].includes(t.travel)
-   return '<section class="travelday" id="'+(back?'goingHome':'arrive')+'">'+tag('Day '+(back?c.count:1)+' / '+pretty(back?c.end:c.start))+
+   return '<section class="travelday" id="'+(back?'goingHome':'arrive')+'">'+tag((back&&c.sameEvening?'Evening departure':'Day '+(back?c.count:1))+' / '+pretty(back&&c.sameEvening?c.last:back?c.end:c.start))+
      '<h3>'+path.join(' → ')+'</h3><div class="timeline">'+
-     line(back?'Check-out':'Travel',!h&&!back?'Arrange departure from '+town():(back?'Leave '+name(d.base)+' · '+time(c.depart):'Leave '+town()+' · '+time(c.before)),timeInfo+
+     line(back?c.sameEvening?'Travel':'Check-out':'Travel',!h&&!back?'Arrange departure from '+town():(back?'Leave '+name(d.base)+' · '+time(c.depart):'Leave '+town()+' · '+time(c.before)),timeInfo+
        (c.transfer?' · '+button('transfer','Select a transfer'):via?' · Include the '+esc(via)+' connection both ways.':'')+
        (fixedFlight?' Confirm service and boarding times with the operator.':'')+
        (!back?travel.planningLinks():!fixedFlight?'<br>'+link(dir(place(d.base),t.origin+', India',via?[via+', India']:[],t.travel==='Bus'),'Directions home'):''))
-     +line('Meal break',back?'Breakfast before leaving '+name(d.base):'Break the journey to '+name(d.base),back?'Ask your host to pack '+food()+' if available. Allow a separate stop for lunch on longer drives.':'Plan a meal and a stretch at an agreed stop. Ask ahead about early check-in or luggage storage.')
+     +line('Meal break',back?(c.sameEvening?'Dinner before boarding':'Breakfast before leaving '+name(d.base)):'Break the journey to '+name(d.base),back?'Ask your host to pack '+food()+' if available.'+(c.sameEvening?'':' Allow a separate stop for lunch on longer drives.'):'Plan a meal and a stretch at an agreed stop. Ask ahead about early check-in or luggage storage.')
      +(back?line('Home',c.home?'Reach '+town()+' · '+time(c.home):'Confirm arrival in '+town(),'This is the final leg from '+name(d.base)+'. '+(c.home?'Allow for winter delays.':'Add the hours home in Edit journey.')):
        line('Check-in',c.at?'Reach '+name(d.base)+' · '+time(c.at):'Confirm arrival in '+name(d.base),'Stay around '+stay()+'. Keep '+(d.pace==='Relaxed'?'two hours':'90 minutes')+' to settle in and rest'+(c.ready?' until about '+time(c.ready):'')+'. No timed excursion today.')+
        line('Evening','Settle into '+name(d.base),'Ask your host about '+food()+' and confirm tomorrow’s pickup. If delayed, have dinner at your stay.'))+
@@ -116,7 +116,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    const source=cat.sources[get(list[0]||d.base).source]
    const evening=a.overnight?'Stay around '+stay()+'.':'No overnight stay included.'
    return '<article id="journey'+i+'" data-local="'+i+'">'+tag('Day '+n+' / '+pretty(a.day))+
-     '<h3>'+tripLine(i,a)+'</h3>'+
+     '<h3>'+tripLine(i,a)+'</h3>'+(list.length?'<a class="dayroute" href="#locator" data-go="'+i+'">View day route →</a>':'')+
      (list.length>limit()?'<p role="alert">Over pace by '+(list.length-limit())+' stop(s). Add a day or remove a stop.</p>':'')+
      (new Set([d.base,...list].map(k=>get(k).district)).size>1?'<p role="alert">Different districts. Split the day or confirm both transfer times before travelling.</p>':'')+
      (manual?'<p class="tip">Unverified stop · confirm access directly.</p>':'')+
@@ -125,7 +125,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      line('Midday','A pause for '+food(),'Ask about availability '+(list.length?'near '+name(list[0]):'at your stay')+'. Leave '+(d.pace==='Relaxed'||d.flags.length?'an hour':'45 minutes')+' to eat and rest.')+
      (list.length>1?list.slice(1).map((k,j)=>visit(k,j+1)).join(''):rest?line('Afternoon','Plan the next leg together','Compare your route notes with the local forecast. Keep the rest of the day free at your stay.'):
      pause)+
-     line(rest?'Evening':localTime(d.back),rest?'Evening in '+name(d.base):'Return to '+name(d.base),evening+(rest?' No paid activities or rides assumed.':' '+(i===d.days-1&&!travel.isLocal()?'The journey to '+town()+' is separate.':'')))+'</div>'+
+     line(rest?'Evening':localTime(d.back),rest?'Evening in '+name(d.base):'Return to '+name(d.base),(rest?'':'Depart '+name(list.at(-1))+'. ')+evening+(rest?' No paid activities or rides assumed.':' '+(i===d.days-1&&!travel.isLocal()?'The journey to '+town()+' is separate.':'')))+'</div>'+
      check(a,i)+'<p class="daycost">'+(a.fields.some(f=>!f.skipped&&f.value!=null)?rs(a.subtotal)+(a.fields.some(f=>f.value==null)?' known':' total'):'Needs quotes')+' · '+a.fields.filter(f=>!f.skipped).map(f=>f.key.toLowerCase()+' '+(f.value==null?'?':rs(f.value))).join(' / ')+'</p>'+
      editor(a,i)+'<details class="nearby"><summary>Another idea for this day</summary>'+alt+
      (fallback&&!manual&&list.length&&!list.some(k=>d.locks.includes(k)||d.must.includes(k))?button('nearby:'+i+':'+fallback.id,'Use '+name(fallback.id)+' instead →'):'')+
@@ -170,11 +170,19 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      '<div class="rule"><b>Ways to spend less</b><p>'+(alt&&!alt.pending.length&&alt.difference<0?'Moving the trip reduces comparable costs by '+rs(-alt.difference)+'. ':'')+(d.mode==='Car'?'Compare a shared pickup against the car and parking. Ask for the group fare before switching.':'Compare return tickets and check whether your stay includes meals.')+'</p></div></section>'
  }
  let model,last=-1,observer
+ function routePanel(i){
+   const a=model.days[i],offset=model.connection.away?2:1
+   const routeSelect=model.days.length>1?'<label class="mapControl">Local route<select data-map-day>'+options(model.days.map((x,j)=>[j,'Day '+(j+offset)+' · '+pretty(x.day)]),i)+'</select></label>':tag('From '+name(d.base)+' · '+pretty(a.day))
+   return routeSelect+mapFor(a)+
+     '<a href="#journey'+i+'" class="backToDay" data-go="'+i+'">See day '+(i+offset)+' in the itinerary ↑</a>'+
+     (a.check?advisory(a.q.route):a.homeDay?'':'<p>Needs confirmation · Check local transport and winter access.</p>')+
+     (a.check?button('vaapsi:'+i,'Open Simulation Lab ↗','labLink'):'')
+ }
  function sync(){
    observer?.disconnect()
    observer=new IntersectionObserver(entries=>{
     const best=entries.find(e=>e.isIntersecting)
-    if(best)locate(Number(best.target.dataset.local))
+    if(best&&!main.querySelector('[data-map-day]:focus'))locate(Number(best.target.dataset.local))
    },{rootMargin:'-12% 0px -42% 0px'})
    main.querySelectorAll('[data-local]').forEach(el=>observer.observe(el))
  }
@@ -182,8 +190,14 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    const host=main.querySelector('#locator')
    if(!host||i===last)return
    last=i
-   host.innerHTML=tag('From '+name(d.base)+' · '+pretty(model.days[i].day))+mapFor(model.days[i])
+   host.innerHTML=routePanel(i)
+   watchSignals()
  }
+ root.addEventListener('change',e=>{
+   if(!e.target.matches('[data-map-day]'))return
+   locate(Number(e.target.value))
+   main.querySelector('[data-map-day]')?.focus({preventScroll:true})
+ },true)
  root.addEventListener('click',e=>{
    const a=e.target.closest('[data-edit],[data-go]')
    if(!a)return
@@ -219,9 +233,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      est.days.map((x,j)=>day(x,j,j+1+offset)).join('')+(c.away?travelPage(est,true):'')+
      (affected<0?compare(est,alt,i):'')+
      '<div class="footActions">'+(hasSave?button('restore','Restore saved itinerary'):'')+'<button data-print>Print / save PDF ↗</button>'+link('https://himachaltourism.gov.in/cusine/','Food guide')+'</div></div>'+
-     '<aside class="notes">'+region(art())+'<div class="overview"><div id="locator">'+tag('From '+name(d.base)+' · '+pretty(a.day))+mapFor(a)+'</div>'+
-     (a.check?advisory(a.q.route):'<p>Needs confirmation · Check local transport and winter access.</p>')+
-     (a.check?button('vaapsi:'+i,'Open Simulation Lab ↗','labLink'):'')+'</div>'+
+     '<aside class="notes">'+region(art())+'<div class="overview" id="locator">'+routePanel(i)+'</div>'+
      ledger(est,alt)+'</aside></div>'
  }
  return {render,sync}
