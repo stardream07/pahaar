@@ -38,13 +38,18 @@ jobs:
           node index.mjs --local &
           trap 'kill $!' EXIT
           curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3030/ -o /dev/null
-          export PAHAAR_PROOF=yes
+          if [ "$GITHUB_REF" = refs/heads/traveller ] && [ "${{ github.event.repository.private }}" = true ]; then export PAHAAR_PROOF=yes; fi
           fail=0
           for suite in visual-audit journal-audit journey-audit audit holiday-audit; do
             echo "Testing $suite"
             node "$suite.mjs" || fail=1
           done
           exit "$fail"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: PAHAAR-review.html
+          archive: false
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:

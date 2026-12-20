@@ -33,7 +33,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      '<defs><pattern id="lines" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#91b5be" opacity=".22"/></pattern></defs><rect width="352" height="150" fill="url(#lines)"/><path d="M330 35v-18l-4 7m4-7 4 7" stroke="#fff" fill="none"/><text fill="#fff" x="326" y="13" font-size="10">N</text>'+
      '<polyline points="'+[...xy,xy[0]].map(pt=>pt.join(',')).join(' ')+'" fill="none" stroke="#8ad9fa" stroke-width="2.5" stroke-dasharray="5 4"/>'+pins+'</svg>'+
      '<div class="mapkey">'+ids.map((k,i)=>'<span>'+(i||'B')+' · '+name(k)+'</span>').join('')+'</div>'+
-     '<small>Approximate stops · no road trace. '+(pilot?'Via '+esc(K.routes[a.q.route].stops[1])+' both ways. ':'')+routeLink+'</small>'
+     '<small>Approximate stops · no road trace. '+(pilot?'Via '+esc(K.routes[a.q.route].stops[1])+' both ways. ':'')+routeLink+'</small><small>'+link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')+'</small>'
  }
  function ride(a,b){
    if(a===b)return ''
@@ -136,19 +136,23 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    if(!bad&&!alt)return ''
    const delta=x=>{const n=x.total-est.total;return (n===0?'No change to known costs':rs(Math.abs(n))+(n>0?' more':' less')+' in known costs')+(x.partial?' · partial estimate':'')+(x.total>d.budget?' · still over by '+rs(x.total-d.budget):'')}
    const options=bad?replacements(est,i):[]
+   const intact=est.days.filter((_,j)=>i!==j).flatMap(x=>x.list).map(name)
+   const comparison=alt?.pending.length?
+     (alt.difference===0?'Same price':rs(Math.abs(alt.difference))+(alt.difference<0?' less':' more'))+' for comparable items only. Reprice '+alt.pending.join(', ')+' before comparing totals':
+     alt?rs(est.total)+' → '+rs(alt.total)+' · '+delta(alt):''
    const replace=(opt,label)=>{
     if(!opt)return '<section><b>'+label+'</b><p>Unlock the affected stop or unmark it as essential to change it.</p></section>'
     const rest=opt.k==='rest'
     return '<section><b>'+label+'</b><p>'+(rest?'Keep a rest day at your stay in '+name(d.base)+' with a photo album session. Assumes no local ride, parking or paid activities.':name(a.list[0])+' → '+name(opt.k)+'. '+esc(g.describe(get(opt.k),d.tags))+' Confirm new ride and admission prices.')+'</p>'+
-     '<small>'+delta(opt.est)+' · '+(rest?'Check meals and remaining costs.':'New quotes needed.')+'</small>'+button('recover:'+i+':'+opt.k,rest?'Choose the rest day →':'Review replacement →')+'</section>'
+     '<small>'+(rest?delta(opt.est)+' · Check meals and remaining costs.':(est.total>opt.est.total?rs(est.total-opt.est.total)+' removed from the estimate. ':'')+'No confirmed savings until the replacement is priced.')+'</small>'+button('recover:'+i+':'+opt.k,rest?'Choose the rest day →':'Review replacement →')+'</section>'
    }
    const confirm=alt?'<p>'+pretty(a.day)+' → '+pretty(alt.days[i].day)+' · '+Math.abs(alt.shift)+' day'+(Math.abs(alt.shift)>1?'s':'')+(alt.shift>0?' later':' earlier')+'. Same stops and times. '+(est.connection.away?'Leave home '+pretty(alt.connection.start)+' and return '+pretty(alt.connection.end)+'. ':'')+'All dates move together.</p>'+
-    '<small>'+rs(est.total)+' → '+rs(alt.total)+' · '+delta(alt)+'. Recheck your travel quotes.</small>'+
+    '<small>'+comparison+'. Recheck your travel quotes.</small>'+
     button('accept',linkedIndex(est)>=0?'Confirm both directions →':'Confirm date change →',bad?'':'changeDate'):
     '<p>No checked date fits the current flexibility and connections. Change the dates or wait for a fresh report.</p>'+button('prefs','Review dates')
    return '<section class="replan '+(close?'breakdown':'')+'">'+tag('VAAPSI / '+pretty(a.day))+
     '<h3>'+(close?'Your return road has closed.':bad?'Your return needs a review.':'A less expensive date')+'</h3>'+
-    (bad?'<p>'+esc(bad)+' · simulation. '+name(a.list[0])+' is affected. '+(est.days.length>1?'Other stops stay in place for a replacement. ':'')+'Your saved trip stays as it is until you confirm.</p>'+
+    (bad?'<p>'+esc(bad)+' · simulation. '+name(a.list[0])+' is affected. '+(intact.length?'Replacing it keeps '+intact.join(', ')+' on the original dates. ':'')+'Your saved trip stays as it is until you confirm.</p>'+
      '<div class="choices">'+replace(options[0],'Keep my dates')+'<section><b>Keep my destination</b>'+confirm+'</section>'+replace(options[1],'Keep my budget')+'</div>':confirm)+'</section>'
  }
  function ledger(est,alt){
@@ -163,7 +167,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      est.days.map((a,i)=>row('<a href="#journey'+i+'" data-edit="'+i+'">'+pretty(a.day)+' · Edit costs</a>',a.fields.some(f=>!f.skipped&&f.value!=null)?rs(a.subtotal):'Unknown')).join('')+
      '</div><div class="twins" id="extras">'+est.extras.map(f=>'<label>'+f.label+' ₹<input type="number" data-extra-cost="'+f.k+'" min="0" max="99999999" step="1" value="'+esc(d.money[f.k]??'')+'" placeholder="'+(f.optional?'Optional':'Unknown')+'"></label>').join('')+
      '</div><small>Group totals in rupees. Modelled nights allow one room per four people. Local car estimates cover one vehicle. Confirm rates and occupancy. Enter zero only if covered.</small>'+
-     '<div class="rule"><b>Ways to spend less</b><p>'+(alt&&alt.total<est.total?'Move the trip to save '+rs(est.total-alt.total)+' on known expenses. ':'')+(d.mode==='Car'?'Compare a shared pickup against the car and parking. Ask for the group fare before switching.':'Compare return tickets and check whether your stay includes meals.')+'</p></div></section>'
+     '<div class="rule"><b>Ways to spend less</b><p>'+(alt&&!alt.pending.length&&alt.difference<0?'Moving the trip reduces comparable costs by '+rs(-alt.difference)+'. ':'')+(d.mode==='Car'?'Compare a shared pickup against the car and parking. Ask for the group fare before switching.':'Compare return tickets and check whether your stay includes meals.')+'</p></div></section>'
  }
  let model,last=-1,observer
  function sync(){
@@ -198,7 +202,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    const a=est.days[i],target=d.stops.includes(t.target)||t.target===d.base?t.target:d.stops[0]||d.base
    const gap=d.budget-est.total
    const banner=c.issues.length?'<section class="advice" role="alert">'+esc(c.issues.join(' '))+
-     travel.caution(est)+'</section>':c.spare!=null?'<p>'+c.spare+' min to spare after your connection buffer.</p>':''
+     travel.caution(est)+'</section>':c.spare!=null?'<p>'+c.spare+' min to spare after your connection buffer.</p>':c.missing?'<p class="tip">Needs confirmation · Add missing travel times and connections in Edit journey before relying on this schedule.</p>':''
    const nav=(id,text,key)=>'<a data-go="'+key+'" href="#'+id+'">'+text+'</a>'
    const sum=(est.known?rs(est.total):'Unpriced')+' · '+(gap<0?'Over by '+rs(-gap):partial(est))
    return '<div class="edition"><div class="paper routebook"><header class="passHead">'+tag('Your itinerary / '+d.party+' · '+d.pace)+

@@ -68,7 +68,10 @@ function journal(cat) {
    })
    days.forEach((list,i)=>{
      if(!list.length&&!get(d.base).manualOnly&&!d.retreat.includes(i)){
-       const candidates=suggestions(days[i-1]?.at(-1)||d.base,days.flat())
+       const used=days.flat(),hasOuting=used.some(k=>v.corridor(d.base,k)>=0)
+       const candidates=suggestions(hasOuting?d.base:(days[i-1]?.at(-1)||d.base),used)
+         .filter(p=>!(p.id==='himalayan-nature-park-kufri'&&used.includes('kufri')))
+       if(hasOuting)candidates.sort((a,b)=>Number(b.area===get(d.base).area)-Number(a.area===get(d.base).area))
        const pick=candidates.find(p=>{
          const route=pairs.findIndex(([base,k])=>base===d.base&&k===p.id)
          if(route<0||!['Car','Shared'].includes(d.mode)||d.group>6||!['2026-12-25','2026-12-26'].includes(date(i)))return true
@@ -150,10 +153,21 @@ function journal(cat) {
    for(let s=-d.flex;s<=d.flex;s++){
      if(!s)continue
      const alt=estimate(s)
-     if(!alt.connection.issues.length&&alt.days.every((a,i)=>est.days[i].check?a.check&&!a.check.issue:!a.check||!a.check.issue)&&est.days.some(a=>a.check)&&
-      (alt.total<est.total||est.days.some(a=>a.check?.issue)))opts.push({...alt,shift:s})
+     if(!alt.connection.issues.length&&!(d.travelPlan.boarding&&alt.connection.missing)&&alt.days.every((a,i)=>est.days[i].check?a.check&&!a.check.issue:!a.check||!a.check.issue)&&est.days.some(a=>a.check)&&
+      (alt.total<est.total||est.days.some(a=>a.check?.issue))){
+       // Compare the same line items. Lost coverage is never a saving.
+       let difference=0
+       const pending=new Set()
+       alt.days.forEach((day,i)=>day.fields.forEach((f,j)=>{
+         const before=est.days[i].fields[j]
+         if(before.value!=null&&f.value!=null)difference+=f.value-before.value
+         else if(before.value!=null||f.value!=null)pending.add(f.key.toLowerCase())
+       }))
+       if(est.days.some(a=>a.check?.issue)||difference<0&&!pending.size)
+         opts.push({...alt,shift:s,difference,pending:[...pending]})
+     }
    }
-   return opts.sort((a,b)=>Number(a.total>d.budget)-Number(b.total>d.budget)||a.total-b.total||Math.abs(a.shift)-Math.abs(b.shift))[0]
+   return opts.sort((a,b)=>Number(a.total>d.budget)-Number(b.total>d.budget)||a.pending.length-b.pending.length||a.difference-b.difference||Math.abs(a.shift)-Math.abs(b.shift))[0]
  }
  function pricedTrip(est,i){
    const a=est.days[i],[stay,ride]=a.fields
@@ -190,7 +204,7 @@ function journal(cat) {
      const retreat=d.retreat.filter(j=>j!==i)
      if(k==='rest')retreat.push(i)
      const money={...d.money}
-     for(const j of [1,3,4])delete money[costKey(i,j)]
+     clearVisitCosts(i,money)
      return {k,plan,retreat,money,est:estimate(0,plan,retreat,money)}
    })
  }
@@ -233,7 +247,7 @@ function journal(cat) {
      notice='Only '+pretty(current.days[i].day)+' changed. Other days are intact.'
    }
    if(action==='save')notice=write?'Itinerary saved on this device. Both directions checked in the simulation.':'Itinerary saved on this device. Confirm travel locally.'
-   if(action==='save'||write&&saved())remember()
+   if(action==='save'||write&&saved()&&JSON.stringify(saved())===previewTrip)remember()
    travel.updateEntry();show('trip')
  }
  function itinerary(){
@@ -269,10 +283,13 @@ function journal(cat) {
    if(next.join()===list.join())notice='No eligible replacement. Keep essential and locked stops or broaden the search.'
    d.plan[i]=next;d.stops=d.plan.flat();d.preset=''
  }
+ function clearVisitCosts(i,money=d.money){
+   for(const key of Object.keys(money))if(key===i+'-1'||key.startsWith(i+'-1-')||key===i+'-3'||key===i+'-4')delete money[key]
+ }
  function edit(action,k){
    const i=['add','regen'].includes(action)?Number(k):d.plan.findIndex(a=>a.includes(k))
    if(i<0)return
-   expanded=i;const list=d.plan[i],j=list.indexOf(k)
+   expanded=i;const list=d.plan[i],before=list.join(),j=list.indexOf(k)
    if(action==='lock')d.locks=toggle(d.locks,k)
    if(action==='regen')regenerate(i)
    if(['up','down'].includes(action)){const to=j+(action==='up'?-1:1);[list[to],list[j]]=[list[j],list[to]]}
@@ -283,11 +300,11 @@ function journal(cat) {
     else if(action==='add')list.push(pick)
     else list[j]=pick
    }
-   if(action!=='lock'&&action!=='up'&&action!=='down'){
-     for(const j of [1,3,4])delete d.money[costKey(i,j)]
-     if(list.length)d.retreat=d.retreat.filter(x=>x!==i)
+   if(before!==d.plan[i].join()){
+     if(action!=='up'&&action!=='down')clearVisitCosts(i)
+     if(d.plan[i].length)d.retreat=d.retreat.filter(x=>x!==i)
+     d.auto=d.auto?.filter(x=>!d.plan[i].includes(x)&&x!==k)
    }
-   if(action!=='lock')d.auto=d.auto?.filter(x=>!list.includes(x)&&x!==k)
    d.stops=d.plan.flat();d.preset='edited'
    show(step,'#journey'+i)
  }
@@ -363,7 +380,7 @@ function journal(cat) {
      const i=Number(k),list=d.plan[i]
      if(list.some(x=>d.must.includes(x)||d.locks.includes(x))||!get(next)||get(next).manualOnly)return
      d.plan[i]=[next];d.stops=d.plan.flat();d.preset='edited'
-     for(const key of Object.keys(d.money))if(key===i+'-1'||key.startsWith(i+'-1-'))delete d.money[key]
+     clearVisitCosts(i)
      return show('trip','#journey'+i)
    }
    if(a==='see')return $('#return'+k)?.scrollIntoView({block:'start'})
@@ -388,7 +405,7 @@ function journal(cat) {
      if(pilot){id='A';forms.A=pricedTrip(estimate(),estimate().days.findIndex(x=>x.check));day=pilot.q.day}
      return launch('plan')
    }
-   if(a==='resume')return show(d.plan.length&&d.plan.length===d.days?'trip':d.last||'discover')
+   if(a==='resume')return show(d.plan.length&&d.plan.length===d.days&&!d.shortDays?'trip':d.last==='trip'?'prefs':d.last||'discover')
    if(['discover','prefs','presets'].includes(a))return show(a)
    if(a==='preset'){
      if((d.stops.length||d.locks.length)&&!confirm('Replace this route and its expense entries with the selected preset?'))return

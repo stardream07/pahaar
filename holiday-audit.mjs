@@ -1,9 +1,10 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,writeFile} from 'node:fs/promises'
 await mkdir('screenshots',{recursive:true})
 const browser=await chromium.launch()
 const sizes=[[1440,900],[390,844],[1024,768],[360,800]]
+const screens=new Map()
 let failed=0
 try{
  for(const [width,height] of sizes){
@@ -14,13 +15,16 @@ try{
   const at=k=>'[name="'+k+'"]'
   const errors=[]
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message,e.stack?.slice(0,300))})
-  p.on('dialog',d=>d.accept())
+  let dismiss=false
+  p.on('dialog',d=>dismiss?d.dismiss():d.accept())
   const snap=async key=>{
    await p.evaluate(()=>document.fonts.ready)
    const extra=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
    assert(extra<2,'overflow '+key+' '+width+' '+extra)
    await p.screenshot({path:'screenshots/'+width+'-traveller-'+key+'.jpg',quality:82,fullPage:true})
-   if(process.env.PAHAAR_PROOF==='yes'&&([1440,390].includes(width)&&['family','costs','options','failure','recovered','wish'].includes(key)||[360,1024].includes(width)&&['family','options'].includes(key))){
+   if(!screens.has(key))screens.set(key,[])
+   screens.get(key).push([width,height,(await p.screenshot({type:'jpeg',quality:84})).toString('base64')])
+   if(process.env.PAHAAR_PROOF==='yes'&&([1440,390].includes(width)&&['day','options','failure','recovered','matches'].includes(key)||[360,1024].includes(width)&&['family','options'].includes(key))){
     const img=await p.screenshot({type:'jpeg',quality:52})
     console.log('PREVIEW '+key+width)
     for(const line of img.toString('base64').match(/.{1,3200}/g))console.log(line)
@@ -88,7 +92,10 @@ try{
    await j('generate')
    await l('[data-editor="1"] summary').click()
    const other=(await read()).plan[1][0]
+   assert.ok(!other.includes('kufri'))
+   await change('[data-cost="1-3"]',250)
    await j('lock:'+other);await j('regen:1')
+   assert.equal((await read()).money['1-3'],'250')
    assert.equal((await read()).plan[1][0],other)
    await j('remember')
    await p.getByText(/Itinerary saved on this device/).waitFor()
@@ -105,10 +112,22 @@ try{
    await snap('options')
    await p.reload();await j('resume');await l('.replan .choices').waitFor()
    assert.deepEqual((await saved()).plan,savedPlan.plan)
+   assert.match(await l('.choices').innerText(),/comparable items only/)
+   assert.doesNotMatch(await l('.ledger .rule').innerText(),/save ₹6,200/)
+   dismiss=true
    await j('recover:0:rest')
+   dismiss=false
+   assert.deepEqual(await saved(),savedPlan)
+   assert.deepEqual((await read()).plan,savedPlan.plan)
+   const replace=width===1024||width===360
+   const pick=l('.choices section:first-child button')
+   const replacement=(await pick.getAttribute('data-j')).split(':').pop()
+   if(replace)await pick.click()
+   else await j('recover:0:rest')
    await p.getByText(/Other days are intact/).waitFor()
    assert.deepEqual((await saved()).plan[1],savedPlan.plan[1])
-   assert.deepEqual((await saved()).plan[0],[])
+   assert.deepEqual((await saved()).plan[0],replace?[replacement]:[])
+   assert.equal((await saved()).money['1-3'],'250')
    assert.deepEqual((await saved()).locks,savedPlan.locks)
    assert.equal((await saved()).start,savedPlan.start)
    await snap('recovered')
@@ -121,4 +140,17 @@ try{
   }finally{await p.close()}
  }
  assert.equal(failed,0)
+ // Offline review sheet from the actual browser viewports. No external resources.
+ const sections={arrival:'Start a trip',wish:'Travel preferences',matches:'Snow and photography',friends:'Three days from Chandigarh',quiet:'A quieter shortlist',village:'Along the Tirthan',family:'Delhi to Shimla',day:'The Kufri outing',costs:'Group budget',options:'A return closure',recovered:'After confirmation'}
+ const widths=sizes.map(([w],i)=>'<input type="radio" name="width" id="w'+w+'" '+(!i?'checked':'')+'><label for="w'+w+'">'+w+' px</label>').join('')
+ const rules=sizes.map(([w])=>'body:has(#w'+w+':checked) img.w'+w+'{display:block}').join('')
+ const gallery=[...screens].map(([k,images],i)=>'<section id="'+k+'"><h2>'+String(i+1).padStart(2,0)+' &nbsp; '+sections[k]+'</h2>'+images.map(([w,h,b64])=>'<img loading="lazy" class="w'+w+'" width="'+w+'" height="'+h+'" alt="'+sections[k]+' at '+w+' px" src="data:image/jpeg;base64,'+b64+'">').join('')+'</section>').join('')
+ const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PAHAAR · A winter itinerary</title><style>*{box-sizing:border-box}body{margin:auto;color:#0b202b;background:#f6f4ed;font:16px system-ui}header,section,nav{padding:18px 4vw}nav{position:sticky;inset-block-start:0;background:#0b202b;color:#f6f4ed;display:flex;align-items:center;flex-wrap:wrap;gap:12px}input{accent-color:#ffc187;margin:0}label{cursor:pointer;margin-right:10px}input:checked+label{color:#ffc187}h1,h2{font:normal clamp(24px,4vw,42px) Georgia,serif}h1{margin:.5em 0}img{display:none;max-width:100%;height:auto;border:1px solid #b4bfc1}'+rules+'</style><header>PAHAAR &nbsp; / &nbsp; WINTER SIMULATION<h1>Come for the snow. Plan the way home.</h1>Captured in Chromium using sample prices, test weather and simulated road reports. Choose a screen size to review the journey.</header><nav aria-label="Screenshot width">'+widths+'</nav>'+gallery+'</html>'
+ await writeFile('PAHAAR-review.html',html)
+ const review=await browser.newPage()
+ await review.setContent(html)
+ assert.equal(await review.locator('img:visible').count(),Object.keys(sections).length)
+ await review.locator('label[for=w360]').click()
+ assert.equal(await review.locator('img.w360:visible').count(),Object.keys(sections).length)
+ await review.close()
 }finally{await browser.close()}
