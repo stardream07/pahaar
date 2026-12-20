@@ -1,6 +1,6 @@
 // The door-to-door layer uses the journal's existing draft and trip engine.
 function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,input,options,date,pretty,choices,interests}){
- const engine=passage()
+ const engine=passage(),v=holiday(cat,engine,K)
  d.travelPlan={...engine.defaults(),...d.travelPlan}
  const t=d.travelPlan
  const $=s=>main.querySelector(s)
@@ -27,13 +27,13 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function home(){
    return '<div class="door firstlight"><div class="scene" aria-hidden="true"><div class="mist"></div><div class="light"></div><div class="coach"></div></div>'+
     '<header class="ridgehead"><span class="brand">'+mark+'</span><nav><button data-x="live"><i class="beacon"></i>Live updates</button>'+button('resume',htmlIcon('<path d="M6 3h12v18l-6-4-6 4Z"/>',17)+'My draft')+'</nav></header>'+
-    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1><p class="reason">Find a day that leaves room for the people who live here.</p>'+
+    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1><p class="reason">Choose your stops, plan each day and find your way home.</p>'+
     '<form id="searchTrip" class="ticket" autocomplete="off">'+
     searchBox('origin','From',cross,'Anywhere in India',originText)+
     '<span class="joiner" aria-hidden="true">→</span>'+searchBox('dest','To',pin,'Where in Himachal?',targetText)+
-    '<button class="primary journeyGo" type="submit">Plan trip '+arrow+'</button></form>'+
-    '<div id="directions-error" role="alert"></div><div class="paths">'+button('presets','Explore popular itineraries ↗')+button('discover','Browse all '+cat.places.length+' places')+'</div></div>'+
-    '<div class="edge"><span>Winter simulation · Sample prices and road reports</span>'+'<button type="button" data-x="residents">Who gets home?</button>'+button('demo','<i></i> Play the Christmas story')+'</div></div>'
+    '<button class="primary journeyGo" type="submit">Plan my own trip '+arrow+'</button></form>'+
+    '<div id="directions-error" role="alert"></div><div class="paths">'+button('find','Find my perfect getaway ↗')+button('presets','Explore popular itineraries ↗')+'</div></div>'+
+    '<div class="edge"><span>Winter simulation · Sample prices and road reports</span>'+button('discover','Browse all '+cat.places.length+' places')+button('simulation','Simulation Lab ↗')+'</div></div>'
  }
  function searchBox(k,label,icon,example,val){
   return '<div class="stopbox"><label for="'+k+'">'+icon+'<span>'+label+'</span></label><input id="'+k+'" value="'+esc(val)+'" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'+k+'List" placeholder="'+example+'" maxlength="85" required><div id="'+k+'List" class="picker" role="listbox" hidden></div></div>'
@@ -105,7 +105,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    }else{
      Object.assign(t,engine.defaults(),{origin,target:to.id,quotes:{}})
      Object.assign(d,{base,stops:base===to.id?[]:[to.id],plan:[],money:{},must:[],exclude:[],locks:[],auto:[],preset:''})
-     if(d.stops.length)d.must=[to.id]
+     d.retreat=[];d.money={};delete d.shortDays;delete d.dayTrip;d.stayFinal=true
    }
    originText=origin;targetText=to.name;persist();show('prefs')
  }
@@ -156,7 +156,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    const v=key.startsWith('fare-')?t.fares[key.slice(5)]:t[key]
    return '<label>'+title+'<input data-journey="'+key+'" type="'+type+'" placeholder="'+esc(example)+'" value="'+esc(v??'')+'" '+(type==='number'?'min="0" max="'+max+'" step="'+(max===720?'any':'1')+'"':type==='datetime-local'?'min="2019-01-01T00:00" max="2100-12-31T23:59"':'maxlength="85"')+' '+attrs+'></label>'
  }
- const from=()=>field('origin','From · any Indian town or city','text','Already at the base? Leave blank','list="india"')+
+ const from=()=>field('origin','From · any Indian town or city','text','Already at the base? leave blank','list="india"')+
     '<datalist id="india">'+engine.cities.map(c=>'<option value="'+esc(c.name+', '+c.state)+'"></option>').join('')+'</datalist>'
  const modes=()=>'<div class="modes" aria-label="Travel to the hills">'+travelModes.map(m=>'<button type="button" data-mode="'+m+'" aria-pressed="'+(m===t.travel)+'">'+m+'</button>').join('')+'</div>'
  function transport(){
@@ -165,8 +165,8 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     const hint=via.length?field('via',t.travel==='Flight'?'Arrival airport':t.travel==='Train'?'Arrival station':'Change at · optional','text','Enter a station, airport or city')+
        '<div class="via">Consider '+via.map(c=>'<button type="button" data-via="'+esc(c)+'">'+esc(c)+'</button>').join(' / ')+'</div><small>Possible connections only. Check schedules with your operator.</small>':''
     const who=t.travel==='Taxi'?'group':'person'
-    const amount=drive?field('roadCost','Driving total · both ways, ₹','number','Your group estimate')+
-      '<details class="fuel"><summary>Calculate fuel and tolls instead</summary><small>Leave driving total blank to use these figures. Exclude day trips.</small><div class="twins">'+field('roadKm','Return trip km','number','Both ways')+field('mileage','Mileage · km/L','number')+field('fuel','Fuel · ₹/L','number')+field('tolls','Tolls & parking · ₹','number')+'</div></details>':
+    const amount=drive?field('roadCost','Driving total incl. tolls & parking · ₹','number','Your group estimate')+
+      '<details class="fuel"><summary>Calculate fuel and tolls instead</summary><small>Leave driving total blank to use these figures. Exclude day trips.</small><div class="twins">'+field('roadKm','Return trip km','number','Both ways')+field('mileage','Mileage · km/L','number')+field('fuel','Fuel · ₹/L','number')+field('tolls','Tolls · ₹','number')+'</div></details>':
       '<div class="twins">'+field('fare-out','Outward ₹ / '+who,'number','If known')+field('fare-back','Return ₹ / '+who,'number','If known')+'</div><div id="transfer" '+(!t.via?'hidden':'')+'>'+field('fare-transfer','Gateway ⇄ base · group ₹','number','Include both directions')+'</div>'
     return hint+'<div id="reference">'+guide()+'</div><details class="quotes" '+(t.roadCost||t.roadKm||t.fares.out!==undefined||t.duration?'open':'')+'><summary>Add travel costs &amp; journey time</summary>'+amount+'<div class="twins">'+field('duration','Hours to base','number','Door to base')+field('returnHours','Hours home','number','Base to door')+'</div></details>'
  }
@@ -224,7 +224,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    return isLocal()?{total:0,items:[],known:false,partial:false}:engine.costs(tripInputs(),d.group)
  }
  function timing(delta=0,back=d.back){
-   return engine.timing(isLocal()?{}:tripInputs(),date(0,delta),date(d.days-1,delta),d.out,back)
+   return v.schedule(t,base(),date(0,delta),d.days,d.out,back,d.pace)
  }
  const timeLabel=v=>v==null?'Needs a travel time':engine.pretty(v)
  const link=(href,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+label+' ↗</a>'
@@ -250,15 +250,21 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     const legs=local?[]:[[esc(t.origin),'Home · '+esc(t.travel)]]
     if(transferNeeded())legs.push([transferLabel(),'Transfer needed'])
     if(!local&&t.via)legs.push([esc(t.via),'Transfer · confirm both ways'])
-    legs.push([name(d.base),'Himachal base · '+pretty(d.start)])
+    legs.push([name(d.base),'Himachal base · '+pretty(date(local?0:-1))])
     if(d.stops.length)legs.push([d.stops.map(name).join(' → '),d.stops.length===1?'Selected stop':'Selected stops'])
-    legs.push([local?name(d.base):town,'Return via '+name(d.base)+' · '+pretty(date(d.days-1))])
+    legs.push([local?name(d.base):town,'Return via '+name(d.base)+' · '+pretty(date(d.days-(local?1:0)))])
     const fare=costs(),clock=timing()
     return '<div class="counterfoil">'+tag('Round trip &nbsp; / &nbsp; '+d.group+' travelling')+'<h2>'+town+' <em>→</em> '+goal+'</h2>'+
     '<ol class="viaLine">'+legs.map(([title,desc])=>'<li><small>'+desc+'</small><b>'+title+'</b></li>').join('')+'</ol>'+
     (clock.issues.length?'<p class="old">'+esc(clock.issues[0])+'</p>':'')+
     (fare.known?'<p>'+rs(fare.total)+' '+(fare.partial?'so far ':'')+'to reach the hills &amp; return</p>':'')+
     '<small>Route outline · winter access needs local confirmation.</small>'+planningLinks()+'</div>'
+ }
+ function calendarGuide(){
+   const away=!isLocal()
+   return d.shortDays?'Keep at least three days for travel, a full outing and getting home.':
+    (away?'Arrival and check-in · ':'')+d.days+' sightseeing day'+(d.days===1?'':'s')+' · '+(away?'Home ':'Finish ')+pretty(date(d.days-(away?0:1)))+
+     (isLocal()?'<label class="overnight"><input type="checkbox" data-stay '+(d.stayFinal?'checked':'')+'> Include a stay on the final night</label>':'')
  }
  function preferences(){
    const extra=dayTrips[d.base]
@@ -267,25 +273,25 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     '<div class="twins">'+from()+'<div class="selected"><small>To · Himachal Pradesh</small>'+button('discover',esc(targetName())+' ↗')+'</div></div>'+
     '<div class="stopsLine">Base in <b>'+name(d.base)+'</b>'+ (d.stops.length?' · '+d.stops.map(name).join(' → '):get(d.base).manualOnly?' · Unverified stop':' · Suggest local stops')+' '+button('discover','Edit stops')+
     (oneMore?'<button type="button" data-extra="'+extra+'">+ Include '+name(extra)+'</button>':'')+'</div>'+
-    '<div class="twins basics">'+input('start','First day in the hills','date','min="2020-01-01" max="2099-12-31"')+
-    input('days','Days in Himachal','number','min="1" max="30"')+
+    '<div class="twins basics">'+'<label>Departure date<input data-f="start" type="date" required min="2020-01-01" max="2099-12-31" value="'+date(isLocal()?0:-1)+'"></label>'+
+    '<label>Total days · including travel<input data-f="days" type="number" min="1" max="30" value="'+(d.shortDays??(d.days+(isLocal()?0:2)))+'" required></label>'+
     input('group','Travellers','number','min="1" max="99"')+select('party','Group',['Solo','Couple','Family','Friends'])+
     input('budget','Group budget · ₹','number','min="0" max="99999999"')+
     select('flex','Date flexibility',[[0,'Fixed'],[1,'± 1 day'],[2,'± 2 days'],[3,'± 3 days']])+'</div>'+
-    transportFields()+
+    '<div id="calendarGuide">'+calendarGuide()+'</div>'+transportFields()+
     '<h3>In the mountains</h3><div class="twins">'+select('mode','Local travel',['Car',['Shared','Shared shuttle'],'Bus','Taxi','Mixed'])+
-    select('pace','Your pace',['Relaxed','Balanced','Adventurous'])+'</div>'+
+    select('pace','Your pace',['Relaxed','Balanced','Adventurous'])+select('crowd','Atmosphere',['Any','Quiet','Lively'])+'</div>'+
     '<small>Relaxed · one stop a day. Balanced · two. Adventurous · three.</small>'+
     '<details class="connect" '+(t.arrival||t.boarding||t.lastRide!==''?'open':'')+'><summary>Check my return connection</summary>'+
     '<small>All times in IST. Include transfers between the base and your station or airport in your journey home.</small>'+
     '<div class="twins">'+select('out','Leave '+name(d.base),[[9,'09:00'],[10,'10:00']])+select('back','Leave final stop',[[14,'14:00'],[16,'16:00'],[18,'18:00']])+'</div>'+
     '<div id="connections" '+(isLocal()?'hidden':'')+'>'+field('arrival','Arrive in '+name(d.base)+' · optional','datetime-local')+
-    field('boarding','Fixed journey home · depart '+name(d.base),'datetime-local')+
-    '<div class="twins">'+field('lastRide','Stop to base · min','number','Last day')+field('buffer','Extra time · min','number','Before departure')+'</div></div></details>'+
+    field('boarding','Fixed departure home from '+name(d.base),'datetime-local')+
+    '<div class="twins">'+field('lastRide','Final stop to base · min','number','Last day')+field('buffer','Extra time · min','number','Before departure')+'</div></div></details>'+
     '<details '+(d.tags.length||d.flags.length?'open':'')+'><summary>Interests &amp; access needs</summary>'+choices('tags',Object.keys(interests))+
     '<div class="rule">'+choices('flags',['Children','Older travellers','Limited mobility'])+'</div><small>Access needs limit days to two stops and filter out hiking suggestions. Verify accessibility locally.</small></details>'+
     '<button type="submit" class="primary write" data-j="generate">Build my itinerary '+arrow+'</button></form>'+
-    '<section class="ink ticketSide"><div class="stub"><div class="trainArt" aria-hidden="true"></div><div id="preview">'+summary()+'</div><button type="submit" form="details" class="primary express">Build my itinerary '+arrow+'</button></div></section></div>'
+    '<section class="ink ticketSide"><div class="stub"><div class="trainArt" aria-hidden="true"></div><div id="preview">'+summary()+'</div><button type="submit" form="details" class="primary express" data-j="generate">Build my itinerary '+arrow+'</button></div></section></div>'
  }
  function outward(est){
    const local=isLocal()
@@ -352,6 +358,15 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  function redraw(){
    if($('#preview')){
+     const total=$('[data-f="days"]'),dateField=$('[data-f="start"]')
+     if(total&&dateField&&total.validity.valid&&dateField.validity.valid){
+       const pad=isLocal()?0:1
+       d.start=v.move(dateField.value,pad)
+       const days=Number(total.value)-2*pad
+       if(days<1)d.shortDays=Number(total.value)
+       else{d.days=days;delete d.shortDays}
+       $('#calendarGuide').innerHTML=calendarGuide()
+     }
     syncGuide()
     $('#preview').innerHTML=summary()
     $('#transit').hidden=isLocal()
@@ -364,11 +379,12 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  root.addEventListener('input',e=>{
    const el=e.target,k=el.dataset.journey
+   if(el.hasAttribute('data-stay')){d.stayFinal=el.checked;persist();return}
    if(!k||screen!=='journal'||!el.checkValidity())return
    if(k.startsWith('fare-'))t.fares[k.slice(5)]=el.value
    else t[k]=el.value
    if(k==='origin')originText=t.origin
-   persist();redraw()
+   redraw();persist()
  },true)
  root.addEventListener('click',e=>{
    const el=e.target.closest('button')
@@ -390,5 +406,5 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     d.mode=ride;show('trip','#return0')
    }
  },true)
- return {home,from,carryOrigin,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,access,homeward,ledger,impact,caution}
+ return {home,from,carryOrigin,isLocal,planningLinks,tripInputs,engine,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,access,homeward,ledger,impact,caution}
 }

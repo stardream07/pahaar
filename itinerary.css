@@ -1,0 +1,146 @@
+/* Hand-painted regional plates. Crop within each plate, never across scenes. */
+#pa .print{background:var(--slate);position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2.06;width:100%}
+#pa .print:before{content:"";position:absolute;width:102%;left:-1%;aspect-ratio:2;top:50%;transform:translateY(-50%);background-image:url('./himachal.webp');background-size:200% 400%;background-position:calc(100% * var(--x)) calc(100% / 3 * var(--y))}
+#pa .print.generic:before{background:var(--land) 90% center/cover}
+#pa .journal .paper h3{line-height:1.09}
+#pa .journal .paper a{color:#215d70;text-underline-offset:4px}
+#pa .paper .tag{color:#335968}
+#pa .journal .tip{font-size:15px;color:#325563}
+#pa .firstlight .paths button{border-bottom:1px solid #e9e6d882;min-height:40px}
+#pa .firstlight .paths button:first-child{color:#ffe1c4}
+#pa .door.firstlight .paths{gap:8px 26px}
+#pa .edge button:last-child{color:var(--snow)}
+#pa .journal .quest{grid-template-columns:1.3fr 1fr}
+#pa .questSide{background:#112c39;min-width:0}
+#pa .questSide>div+div{padding:9%}
+#pa .questSide .tag{color:var(--ice)}
+#pa .questSide p{max-width:35ch;font-size:18px}
+#pa #wish .checks{gap:0 20px}
+#pa #wish .checks label{font-weight:550;color:var(--pine);font-size:16px}
+#pa #wish h3{margin-top:20px}
+#pa #wish .twins label{margin:7px 0}
+#pa #wishError:not(:empty),#pa .advice{border-left:3px solid #ad6707;background:#ffeac5;padding:16px;margin:22px 0}
+#pa .journal .matches{padding:4vw max(6%,calc((100% - 1140px)/2));min-height:94svh}
+#pa .headline{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#pa .headline button,#pa .underline{font-weight:650;color:#184f64;text-decoration:underline;text-underline-offset:5px}
+#pa .matches .pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5%;padding:36px 0;border-top:1px solid #a9b6b6;align-items:center}
+#pa .pick .print{align-self:start;margin-top:6px}
+#pa .journal .pick h3{font-size:clamp(34px,3.1vw,52px);margin:10px 0}
+#pa .journal .pick p{margin:9px 0}
+#pa .journal .pick .estimate{margin:15px 0;border-top:1px solid #b4c6c3;padding-top:14px}
+#pa .journal .pick .estimate b{font-size:20px}
+#pa .journal .pick .estimate small{margin-top:5px}
+#pa #calendarGuide{color:#244f58;font-size:15px;padding:8px 0 16px;border-bottom:1px solid #93a3a5}
+#pa .journal .overnight{display:flex;gap:10px;align-items:center}
+#pa .journal .overnight input{width:17px;min-height:20px;accent-color:var(--pine)}
+#pa .edition{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(355px,1fr);background:var(--pine);align-items:stretch}
+#pa .edition .paper{padding:clamp(30px,3.8vw,72px) clamp(34px,5.2vw,105px)}
+#pa .edition small,#pa .quest small,#pa .matches small{display:block;font-size:14px;line-height:1.55}
+#pa .edition .paper small,#pa .matches small{color:#415c65}
+#pa .passHead h2{line-height:1.04;text-wrap:balance}
+#pa .passHead h2 em{font-style:normal;color:#457b8b}
+#pa .edition .passHead p{margin:14px 0 6px}
+#pa .edition .mainActions,#pa .footActions{display:flex;gap:6px 22px;flex-wrap:wrap;align-items:center;padding:18px 0 4px}
+#pa .footActions{margin-top:36px;border-top:1px solid #a4b7b8}
+#pa .mainActions button:not(.primary),#pa .footActions>*{font-weight:650;font-size:14px}
+#pa .mainActions button[data-j=totals]{margin-left:auto;color:#235668}
+#pa .edition :is(article,details,.travelday,#locator,#expenses,#extras){scroll-margin-top:50px}
+#pa .edition .daynav{display:flex;gap:6px 24px;flex-wrap:wrap;align-items:center;margin:18px 0 12px;border-block:1px solid #93a7ab}
+#pa .edition .daynav a{display:inline-flex;align-items:center;min-height:46px;font-size:15px;font-weight:700;text-decoration:none}
+#pa .edition .daynav a:hover{text-decoration:underline}
+#pa .edition .travelday,#pa .edition article{padding:30px 0 12px;margin-top:18px;border-top:1px solid #93a7ab}
+#pa .edition .daynav+small+.travelday,#pa .edition .daynav+small+article{padding-top:15px;border:0}
+#pa .edition .routebook :is(article,.travelday) h3{font-size:clamp(30px,2.65vw,49px);margin:9px 0 26px}
+#pa .event{display:grid;grid-template-columns:105px 1fr;position:relative}
+#pa .event .when{font-size:13.5px;line-height:1.4;font-weight:700;color:#316078;padding:2px 12px 0 0}
+#pa .event>div+div{border-left:1px solid #8da8aa;padding:0 0 23px 25px;position:relative;min-width:0}
+#pa .event>div+div:before{content:"";position:absolute;top:6px;left:-5.5px;width:8px;height:8px;border-radius:50%;background:var(--snow);border:1.5px solid #2b6175}
+#pa .event:first-child>div+div:before{background:#24526b}
+#pa .event:last-child>div+div{border-color:transparent;padding-bottom:15px}
+#pa .event p{margin:5px 0 0;color:#354d57;line-height:1.53}
+#pa .event small{margin-top:6px}
+#pa .event b{font-size:17px}
+#pa .event .tripLinks{margin-top:8px}
+#pa .event a,#pa .nearby a{font-size:14px;font-weight:600;display:inline-block}
+#pa .edition .check{padding:18px 24px;margin-top:10px;background:#153644}
+#pa .edition .check .tag{color:var(--ice);margin:0 0 9px}
+#pa .edition .check>b{font-size:21px;letter-spacing:-.02em}
+#pa .edition .check p{margin:6px 0}
+#pa .edition .check small,#pa .edition .check a{color:#d2e4eb}
+#pa .edition .check button{font-size:14px;color:var(--ice);margin:4px 22px -6px 0}
+#pa .edition .check.disrupted{border-left:4px solid var(--coral)}
+#pa .daycost{font-size:14px;font-weight:600}
+#pa .edition .routebook details{margin:0;border:0;border-top:1px solid #b8c4c3}
+#pa .edition .routebook summary{color:#1e5166;font-size:15px}
+#pa .editrow{display:flex;gap:0 15px;align-items:center;flex-wrap:wrap}
+#pa .editrow button,#pa .nearby button{font-size:14px;color:#164d62;font-weight:650;margin-right:6px}
+#pa .editrow button:disabled{opacity:.55}
+#pa .edition .changes .line button{font-weight:650}
+#pa .edition .changes small{margin:10px 0}
+#pa .edition .notes{min-width:0;background:var(--pine)}
+#pa .edition .notes .print{max-height:38vh}
+#pa .overview,#pa .edition .ledger{padding:30px clamp(25px,3.6vw,72px)}
+#pa .edition .ledger{border-top:1px solid #597277;background:#122f3e}
+#pa .edition .ledger .tag,#pa .overview .tag{color:var(--ice)}
+#pa .edition .ledger h2{font-variant-numeric:lining-nums;font-size:clamp(34px,3vw,56px)}
+#pa .edition .notes a{color:var(--ice);text-underline-offset:4px}
+#pa .edition .notes button{color:var(--peach);font-size:15px;font-weight:650}
+#pa .notes .ledger input{color:var(--snow);border-color:#92a8b3}
+#pa .notes .ledger input::placeholder{color:#afc5cf}
+#pa .notes .ledger label{color:#d8e4e9}
+#pa .notes .ledger .charges{padding:10px 0}
+#pa .notes .ledger .charges small{font-size:13px;color:#bcd4df}
+#pa .locator{width:100%;margin:14px 0 4px}
+#pa .mapkey{display:flex;gap:8px 22px;flex-wrap:wrap;margin:8px 0;font-size:15px;font-weight:650}
+#pa .sequence{font:400 24px/1.4 'Source Serif 4',Georgia,serif;margin:20px 0}
+#pa .replan{margin:22px 0;padding:20px 0;border-block:1px solid #91a7ac}
+#pa .breakdown{padding:22px;border-left:4px solid #b54638;background:#fae9dd}
+#pa .replan .choices section{padding:14px 0 6px;border-top:1px solid #bcaea0}
+#pa .replan .choices b{font-size:18px}
+#pa .replan .choices p{margin:6px 0}
+#pa .replan button{font-weight:700;color:#1a5064;text-decoration:underline;text-underline-offset:4px}
+#pa .mobileArt{display:none}
+@media(min-width:821px){#pa .journal #details .write{display:none}}
+@media(max-width:1090px){
+ #pa .edition .routebook{padding:29px}
+ #pa .edition .event{grid-template-columns:85px 1fr}
+ #pa .edition .event>div+div{padding-left:18px}
+ #pa .edition .mainActions button[data-j=totals]{margin-left:0}
+ #pa .matches .pick{gap:4%}
+}
+@media(max-width:820px){
+ #pa .edition{display:block}
+ #pa .questSide{display:none}
+ #pa .edition .notes>.print{display:none}
+ #pa .edition .routebook{padding:24px 5%}
+ #pa .mobileArt{display:block;margin:12px -5.55% 0}
+ #pa .mobileArt .print{height:clamp(116px,39vw,215px)}
+ #pa .edition .mainActions{gap:2px 17px;padding-top:14px}
+ #pa .edition .mainActions button[data-j=totals]{min-height:36px}
+ #pa .edition .daynav{gap:0 16px;margin-top:8px}
+ #pa .edition .daynav a{font-size:14px}
+ #pa .edition .event>div+div{padding-left:15px}
+ #pa .edition .event{grid-template-columns:80px 1fr}
+ #pa .event b{font-size:16px}
+ #pa .event .when{font-size:12px}
+ #pa .event p{font-size:15px}
+ #pa .journal .paper.matches{padding:30px 5%}
+ #pa .headline{display:block}
+ #pa .headline h2{margin-bottom:3px}
+ #pa .journal .matches .pick{display:block;padding:22px 0}
+ #pa .journal .matches .print{margin:0 0 18px}
+ #pa .journal .pick h3{font-size:33px}
+ #pa .edition .breakdown{padding:15px}
+}
+@media(max-width:780px){
+ #pa .door.firstlight .paths{gap:0 10px;flex-direction:column;align-items:flex-start}
+ #pa .door.firstlight .paths button{font-size:14px;min-height:40px;border:0}
+ #pa .door.firstlight .edge{display:flex;gap:0 15px;flex-direction:row;flex-wrap:wrap;justify-content:center}
+ #pa .door.firstlight .edge>span{width:100%;order:3}
+}
+@media print{
+ #pa .edition,#pa .edition .notes,#pa .edition .ledger{display:block;background:white;color:var(--pine)}
+ #pa .edition .notes :is(.tag,small,a,label,input){color:var(--pine)}
+ #pa .edition .event{break-inside:avoid}
+ #pa .print,#pa .edition .daynav,#pa .edition button,#pa .edition details{display:none}
+}

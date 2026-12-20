@@ -13,7 +13,7 @@ try{
   p.on('dialog',d=>d.accept())
   p.setDefaultTimeout(6000)
   const at=key=>p.locator('[data-journey="'+key+'"]')
-  const j=k=>p.locator('[data-j="'+k+'"]').first().click()
+  const j=k=>p.locator('[data-j="'+k+'"]:visible').first().click()
   const x=k=>p.locator('[data-x="'+k+'"]').first().click()
   const has=async re=>p.getByText(re).first().waitFor()
   const shot=async label=>{
@@ -45,7 +45,8 @@ try{
   await shot('connection')
   await j('generate')
   await has(/30 min short/)
-  await has(/₹13,680/)
+  // Fixed evening train removes the optional final night.
+  await has(/₹7,480/)
   assert.equal(await p.locator('[data-j="accept"]').count(),0)
   await shot('missed')
   await p.locator('[data-earlier]').click()
@@ -55,7 +56,7 @@ try{
   await has(/Bengaluru, Karnataka → Kalka → Shimla/)
   await p.locator('[data-ride="Shared"]').click()
   await has(/No extra car/)
-  await has(/₹12,480/)
+  await has(/₹6,280/)
   await j('prefs')
   await p.locator('[data-f=budget]').fill('18000')
   await j('generate')
@@ -89,6 +90,7 @@ try{
   await has(/8 h to base/)
   await has(/Review your return journey/)
   await has(/Visibility · 300 m/)
+  await p.locator('[data-editor="0"] summary').click()
   const food=p.locator('[data-cost="0-2"]')
   await food.fill('900');await food.blur()
   const budget=p.locator('.ledger [data-f=budget]')
@@ -131,7 +133,7 @@ try{
   }
   await j('accept')
   await has(/New draft date confirmed/)
-  await has(/Family A moved both legs/)
+  await has(/Both directions moved together/)
   await p.reload();await j('resume')
   await p.locator('.passHead').getByText(/26 Dec 2026/).waitFor()
   await j('vaapsi:0')
@@ -140,7 +142,7 @@ try{
   await j('resume')
   await has(/Delhi → Kufri/)
   await j('discover')
-  await j('must:kufri')
+  // Directly selected stops are editable without first unmarking them.
   await j('prefs')
   await j('generate')
   await p.locator('.nearby summary').click()

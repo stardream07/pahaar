@@ -47,7 +47,7 @@ export function passage(){
       else{
         const ready=+t.roadKm>0&&+t.fuel>0&&+t.mileage>0&&Number.isSafeInteger(Math.ceil(t.roadKm*t.fuel/t.mileage))
         add('Fuel · both ways',ready?Math.ceil(t.roadKm*t.fuel/t.mileage):null,ready?t.roadKm+' km total':'Enter total km, fuel rate and mileage')
-        add('Tolls & parking',filled(t.tolls)?+t.tolls:null,'Both directions')
+        add('Tolls',filled(t.tolls)?+t.tolls:null,'Both directions')
       }
     }else{
       const multiplier=t.travel==='Taxi'?1:count

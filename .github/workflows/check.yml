@@ -38,10 +38,12 @@ jobs:
           node index.mjs --local &
           trap 'kill $!' EXIT
           curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3030/ -o /dev/null
-          node visual-audit.mjs
-          node journal-audit.mjs
-          node journey-audit.mjs
-          node audit.mjs
+          export PAHAAR_PROOF=yes
+          fail=0
+          for suite in holiday-audit visual-audit journal-audit journey-audit audit; do
+            node "$suite.mjs" || fail=1
+          done
+          exit "$fail"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
