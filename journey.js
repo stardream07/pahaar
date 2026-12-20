@@ -61,7 +61,13 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
    results=matchesFor(k,el.value.trim())
    b.innerHTML=results.length?results.map((p,i)=>'<button type="button" role="option" aria-selected="false" id="opt'+i+'" data-index="'+i+'" tabindex="-1">'+(k==='origin'?cross:pin)+'<span>'+esc(p.name)+'<small>'+esc(p.state||p.district)+(p.manualOnly?' · Unverified':'')+'</small></span></button>').join(''):'<p>Try another spelling or use Browse all places to add a custom stop.</p>'
    b.hidden=false;el.setAttribute('aria-expanded','true')
-   b.classList.toggle('above',(innerWidth<=780&&k==='dest'&&el.getBoundingClientRect().top>240)||(innerHeight-el.getBoundingClientRect().bottom<240&&el.getBoundingClientRect().top>255))
+   // Keep both discovery links reachable while someone is still typing.
+   const box=el.closest('.stopbox').getBoundingClientRect()
+   const above=box.top-22,below=innerHeight-box.bottom-22
+   b.style.removeProperty('max-height')
+   const up=above>=b.offsetHeight||above>below
+   b.classList.toggle('above',up)
+   if((up?above:below)<b.offsetHeight)b.style.maxHeight=Math.max(90,up?above:below)+'px'
  }
  function choose(k,p){
    if(!p)return
