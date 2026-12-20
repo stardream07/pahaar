@@ -4,7 +4,9 @@
 
 I grew up in a hill station. When it snows, a visitor asks, “Where can we see it?” Someone on the bus home asks, “Will I get back tonight?” Around Shimla, queues build, rooms get expensive and one icy stretch can interrupt the journey into upper Himachal. We built PAHAAR to give families a reason to shift their trip before they join the queue.
 
-PAHAAR starts with a departure town anywhere in India and a winter trip in Himachal Pradesh. Travellers can explore 175 places across 12 districts, adjust daily stops, and see which costs are still missing. VAAPSI checks outward and return capacity together on three simulated corridors. It protects at least three places in each ten-place window for residents.
+Travellers can start anywhere in India, browse 175 places across all 12 districts of Himachal Pradesh or get a shortlist based on their budget, dates and interests. Friends chasing snow and photographs get a different plan from a couple looking for quiet villages. Each itinerary includes rest, meals, local activities and a journey home. Missing prices stay visible.
+
+For a family from Delhi, getting back to Shimla after Kufri is only part of the journey. VAAPSI checks both directions on three simulated corridors and protects space for residents. If the return closes, travellers can replace the outing, change dates or spend a day at their stay. They see the costs before they decide. Replacing an outing preserves other days.
 
 In the Christmas demonstration, two families compete for the final return place. Only one round trip is saved. A simulated closure then interrupts the return before Dhalli. The family can compare ₹7,400 on 25 December with ₹5,900 on 26 December for the same local car and one night's stay. Only their confirmation moves both legs. A separate interactive comparison shows who gets home as visitors voluntarily change dates.
 
@@ -14,7 +16,7 @@ Weather estimates from Open-Meteo and unverified community reports prompt travel
 
 ## Credits and disclosure
 
-We used OpenAI ChatGPT and Codex for planning, programming, tests, writing and the recording workflow, and OpenAI image generation for original landscape artwork. The narrator reads our first-person story using the synthetic af_heart voice from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) with [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The original instrumental score is synthesised by score.mjs. Catalogue references are in pahaar-himachal.json. Weather data is attributed to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are DM Sans and Source Serif 4 from Google Fonts. Playwright controls the browser and FFmpeg encodes the demo.
+We used OpenAI ChatGPT and Codex for planning, programming, tests, writing and the recording workflow, and OpenAI image generation for original landscape artwork. The narrator reads our first-person story using the synthetic af_heart voice from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) with [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The original instrumental score is synthesised by score.mjs. Place and map references are in pahaar-himachal.json and GUIDE.md, including © OpenStreetMap contributors (ODbL). Weather data is attributed to [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are DM Sans and Source Serif 4 from Google Fonts. Playwright controls the browser and FFmpeg encodes the demo.
 
 ## YouTube details
 

@@ -80,7 +80,16 @@ export function holiday(cat,engine,K) {
     if(d.tags.length&&!fit.length)return
     const ref=engine.lookup(t.origin,from.name,t.travel),check=route>=0&&supported(day)&&d.group<=6&&['Car','Shared'].includes(d.mode)?
        K.check(state,'A',{route,start:d.out,back:d.back,people:d.group,money:Number.MAX_SAFE_INTEGER,shared:d.mode==='Shared'},Number(day.slice(-2))):null
-    const quote=check?.cost
+    // Apply the same known nights and occupancy as the itinerary, even off the pilot route.
+    const region=pilot.findIndex(([key])=>key===base),car=!!check&&d.mode==='Car'
+    let nights=0,stay=0
+    for(let j=0;region>=0&&j<days;j++){
+      const night=move(day,j)
+      if(!supported(night))continue
+      nights++
+      stay+=K.routes[region].room[Number(night.slice(-2))-25]*Math.ceil(d.group/4)
+    }
+    const quote=nights?stay+(car?check.cost-check.stay:0):null
     if(quote>d.budget||check?.issue||ref?.hours>10&&['Car','Taxi'].includes(t.travel))return
     const low=d.budget/Math.max(1,d.days*d.group)<1250
     const score=fit.length*16+(fit.includes('Snow')?9:0)+(crowd==='quiet'&&d.tags.includes('Peace')?17:0)+
@@ -90,7 +99,7 @@ export function holiday(cat,engine,K) {
      (d.party==='Family'&&route>=0?6:0)+(d.flags.length?(crowd==='town'?16:-8):0)+
      (t.travel==='Train'&&base==='kasauli'?12:t.travel==='Bus'&&crowd==='town'?8:0)+
      (low&&crowd==='town'?10:0)+(away?(ref?.hours?9:0)-Math.min(14,(ref?.km||0)/45):16)+(check?6:0)
-    return {score,base,stop,title,crowd,winter,art,fit,ref,quote,day,days,route,away}
+    return {score,base,stop,title,crowd,winter,art,fit,ref,quote,nights,car,day,days,route,away}
   }).filter(Boolean).sort((a,b)=>b.score-a.score).filter(x=>!seen.has(x.base)&&seen.add(x.base)).slice(0,3)
  }
  return {move,same,local,leading,profile:profiles,atlas,stamp,schedule,corridor,supported,recommend,intimate}

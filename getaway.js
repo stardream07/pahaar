@@ -66,7 +66,7 @@ function getaway({d,cat,travel,v,book,esc,name,button,options,pretty,interests,s
       '<h3>'+name(r.stop)+'</h3><strong>'+esc(r.title)+'</strong><p>For '+esc(why)+' · '+esc(guide.describe(book(r.stop),q.tags))+'</p>'+
       '<p class="tip">'+esc(fit+r.winter)+(q.flags.length?' Check steps and transport assistance directly.':'')+'</p>'+
       '<small>'+r.days+' sightseeing day'+(r.days>1?'s':'')+' from '+dayOf+(r.ref?' · ≈ '+r.ref.km+' km to '+name(r.base)+(r.ref.hours?' · '+r.ref.hours+' h each way':''):' · Check travel time')+'</small>'+
-      '<p class="estimate">'+(r.quote!=null?'<b>'+rs(r.quote)+'</b> sample · one night'+(q.mode==='Car'?' + local car':' only')+'<small>Partial estimate. Other nights, meals, activities and getting there still need prices.</small>':'<b>Needs quotes</b><small>Budget guide · '+rs(Math.floor(q.budget/q.days/q.group))+' per person per day including travel. This is your spending limit.</small>')+'</p>'+
+      '<p class="estimate">'+(r.quote!=null?'<b>'+rs(r.quote)+'</b> sample · '+(r.nights===1?'one night':r.nights+' nights')+(r.car?' + one local car trip':' only')+'<small>Partial estimate. Check meals, activities, transfers and any other nights.</small>':'<b>Needs quotes</b><small>Budget guide · '+rs(Math.floor(q.budget/q.days/q.group))+' per person per day including travel. This is your spending limit.</small>')+'</p>'+
       button('choose:'+i,'Plan '+name(r.stop)+' →',i?'underline':'primary')+'</div></section>'
     }).join('')+'<small>Illustrations show the region. Atmosphere is an editorial match. Crowds, snow, opening hours and access are unconfirmed.</small></section>'
  }

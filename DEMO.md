@@ -5,9 +5,10 @@ The film follows a family planning Christmas in Kufri and asks what that plan me
 ## Play the story
 
 1. Start the app with Node.js 22 using `node index.mjs --local`. Open http://127.0.0.1:3030/.
-2. Choose Delhi and Kufri, keep four travellers and ₹8,000, then build the itinerary. Check expenses to see what is missing. Open VAAPSI and review the windows.
-3. Select **Try the Christmas race** under the route. In this isolated simulation the app sends both saves at once. One family takes the last place. Select **Simulate a return closure**, compare dates, then confirm 26 December. The welcome page's Christmas story also offers a one-click route directly to the disruption.
-4. Open **Who gets home?** and move the slider. This separate example illustrates the effect of reserving capacity without changing the original draft.
+2. Select **Find my perfect getaway**. Compare four friends from Chandigarh with ₹15,000, three days, snow and photography against a couple seeking quiet villages and nature.
+3. Return to the cover. Plan Delhi to Kufri for a family of four on 24–26 December, at a relaxed pace. Review the arrival day, the Christmas outing, the journey home and missing expenses. Save the itinerary.
+4. In **Simulation Lab**, choose **Change the road** and close the return road. Return to **My draft**. Compare replacing Kufri, changing dates and taking a rest day. Confirm the date change.
+5. Select **Try the Christmas race** inside the lab. The separate example sends two saves at once. Simulate the closure and compare the same room and local car a day later. Open **Who gets home?** for the resident comparison.
 
 ## Reproduce the private recording
 

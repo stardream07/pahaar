@@ -10,7 +10,7 @@ out=Path("spoken")
 out.mkdir(exist_ok=True)
 script=json.loads(Path("narration.json").read_text())
 # Local place names, brand names and initialisms, for the English narrator.
-terms={"PAHAAR":"pəhˈɑːɹ","VAAPSI":"vˈɑːpsi","Kufri":"kˈʊfɹi","Dhalli":"dˈʌli","Shimla":"ʃˈɪmlə","Delhi":"dˈɛli","AWS SDK":"ˈeɪ dˈʌbəljuː ˈɛs, ˌɛs diː kˈeɪ","DynamoDB":"dˈaɪnəmoʊ dˌiːbˈiː"}
+terms={"Chandigarh":"tʃˌʌndɪɡˈɑːɹ","Tirthan":"tˈiːɹtən","PAHAAR":"pəhˈɑːɹ","VAAPSI":"vˈɑːpsi","Kufri":"kˈʊfɹi","Dhalli":"dˈʌli","Shimla":"ʃˈɪmlə","Delhi":"dˈɛli","AWS SDK":"ˈeɪ dˈʌbəljuː ˈɛs, ˌɛs diː kˈeɪ","DynamoDB":"dˈaɪnəmoʊ dˌiːbˈiː"}
 def phonemes(text):
     text=text.translate(str.maketrans({"’":"'","“":"","”":""})).replace("it's, ","it's ")
     # Keep sentence intonation and punctuation by phonemizing whole clauses.

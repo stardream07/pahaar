@@ -43,6 +43,18 @@ try{
    await change(at('budget'),15000)
    for(const x of ['Snow','Photography'])await l('[value="'+x+'"]').check()
    await snap('wish')
+   if(width===1440){
+    await change(at('budget'),2500)
+    await l('#wish button[type=submit]').click()
+    assert.doesNotMatch(await l('.matches').innerText(),/SHIMLA|MANALI|DALHOUSIE/i)
+    await j('find')
+    await change(at('budget'),15000)
+    await change(at('days'),4)
+    await l('#wish button[type=submit]').click()
+    assert.match(await l('.pick .estimate').innerText(),/12,100/)
+    await j('find')
+    await change(at('days'),3)
+   }
    await l('#wish button[type=submit]').click()
    await snap('matches')
    assert.equal(await p.locator('.pick').count(),3)

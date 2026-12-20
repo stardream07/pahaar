@@ -2,9 +2,9 @@
 
 *Come for the snow. Plan the way home.*
 
-PAHAAR checks a family's outbound and return windows together. The model protects at least three of ten places per direction for local journeys. A holiday rush, extra local traffic or a road closure can change the result before departure.
+PAHAAR helps people plan a winter holiday in Himachal Pradesh, from choosing a destination to getting home. **Find my perfect getaway** matches a group's interests, pace and budget to up to three regional trips. **Plan my own trip** and **Explore popular itineraries** lead to the same editable day-by-day plan.
 
-**Winter simulation · Sample prices and road reports.** This is a two-day model for 25–26 December 2026. It does not provide bookings, permits, live advisories or road safety predictions.
+**Winter simulation · Sample prices and road reports.** VAAPSI checks the return journey and protects local travel in three modelled corridors. Check actual road access, prices and connections independently. See [planning assumptions and sources](GUIDE.md).
 
 ## One road home
 
@@ -19,7 +19,7 @@ node index.mjs --test
 node index.mjs --local
 ```
 
-Open http://127.0.0.1:3030/ and enter an Indian departure town and a Himachal destination, then choose **Plan trip**. To share the simulation across two tabs, copy the full address including the generated hash. Each room keeps its plans in memory until the server stops. A new hash starts a separate room.
+Open http://127.0.0.1:3030/ and enter an Indian departure town and a Himachal destination, then choose **Plan my own trip**. To share the simulation across two tabs, copy the full address including the generated hash. Each room keeps its plans in memory until the server stops. A new hash starts a separate room.
 
 ## Plan across Himachal Pradesh
 
@@ -31,7 +31,7 @@ Simulation coverage is limited to the three pilot round trips by car or shared s
 
 ## Try the return check
 
-1. Choose Shimla → Dhalli → Kufri. Save 25 December for Family A and select Family B. The final return place is taken even though the morning has room.
+1. Open **Simulation Lab**. Choose Shimla → Dhalli → Kufri. Save 25 December for Family A and select Family B. The final return place is taken even though the morning has room.
 2. Switch back to Family A. In Simulation, close the return road. The 16:00 return is affected. Compare 26 December, then confirm the new itinerary.
 3. Try Manali → Palchan → Solang or Dalhousie → Lakkar Mandi → Khajjiar. Each has independent traffic, road reports and costs. Reset clears the whole room.
 
@@ -70,7 +70,9 @@ With the local server running, use a second terminal.
 npm install --no-save playwright@1.56.1
 npx playwright install chromium
 node passage.test.mjs
+node visual-audit.mjs
 node journal-audit.mjs
+node holiday-audit.mjs
 node journey-audit.mjs
 node audit.mjs
 ```
