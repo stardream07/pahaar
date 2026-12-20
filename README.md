@@ -10,6 +10,12 @@ PAHAAR helps people plan a winter holiday in Himachal Pradesh, from choosing a d
 
 [Read the implementation plan](WINTER-PLAN.md) and [follow the narrated demonstration](DEMO.md). The film uses a synthetic voice, English captions and a locally generated score. The AWS SDK demonstration uses a real conditional transaction in DynamoDB Local. Nothing is sent to a speech service.
 
+## Public demo
+
+[Launch PAHAAR](https://stardream07.github.io/pahaar/). This GitHub Pages version runs the same winter engine in the browser. IndexedDB transactions coordinate tabs in the same browser profile. Road notes and simulated saves stay on that device. The weather model requires internet access. The AWS edition below handles shared rooms and conditional writes through DynamoDB.
+
+Run `node build-pages.mjs` to generate the static site, then serve `public-site/` on localhost. The Pages workflow checks the rendered build with Playwright before publishing.
+
 ## Run locally
 
 Use Node.js 22. The local server and engine tests need no packages.

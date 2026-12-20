@@ -1,0 +1,56 @@
+name: Publish PAHAAR
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pahaar-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node index.mjs --test && node passage.test.mjs && node build-pages.mjs
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test the exact public build
+        run: |
+          python3 -m http.server 3030 --bind 127.0.0.1 &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3030/public-site/ -o /dev/null
+          node pages-audit.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public-site
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish tested site
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Check public URL and artwork
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 6 --retry-all-errors "$SITE" -o live.html
+          grep -q 'createBrowserState' live.html
+          curl -fsSL --retry 4 --retry-all-errors "${SITE%/}/himachal.webp" -o art.webp
+          test "$(wc -c < art.webp)" -gt 5000
