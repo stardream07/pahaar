@@ -1,0 +1,22 @@
+name: Optimise illustrated postcards
+on:
+  push:
+    branches: [winter-postcards]
+    paths: ['art/himachal.png','.github/workflows/postcards.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Export web atlas at native size
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y webp
+          cwebp -q 78 -m 6 art/himachal.png -o himachal.webp
+          wc -c himachal.webp
+          base64 -w 3500 himachal.webp | sed 's/^/POSTCARD /'
