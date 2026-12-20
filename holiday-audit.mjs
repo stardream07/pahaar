@@ -20,7 +20,7 @@ try{
    const extra=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
    assert(extra<2,'overflow '+key+' '+width+' '+extra)
    await p.screenshot({path:'screenshots/'+width+'-traveller-'+key+'.jpg',quality:82,fullPage:true})
-   if(process.env.PAHAAR_PROOF==='yes'&&[1440,390,360].includes(width)){
+   if(process.env.PAHAAR_PROOF==='yes'&&([1440,390].includes(width)&&['family','costs','options','failure','recovered','wish'].includes(key)||[360,1024].includes(width)&&['family','options'].includes(key))){
     const img=await p.screenshot({type:'jpeg',quality:52})
     console.log('PREVIEW '+key+width)
     for(const line of img.toString('base64').match(/.{1,3200}/g))console.log(line)
@@ -72,6 +72,7 @@ try{
    await change('[data-f=days]',3)
    await j('generate')
    await snap('family')
+   assert.equal(await l('.notes').evaluate(el=>getComputedStyle(el).color),'rgb(246, 244, 237)')
    const text=await l('.routebook').innerText()
    assert.match(text,/07:30/);assert.doesNotMatch(text,/01:00/)
    assert.match(text,/16:30/);assert.match(text,/17:30/)
@@ -90,7 +91,7 @@ try{
    await j('lock:'+other);await j('regen:1')
    assert.equal((await read()).plan[1][0],other)
    await j('remember')
-   await l('.note').waitFor()
+   await p.getByText(/Itinerary saved on this device/).waitFor()
    const savedPlan=await saved()
    assert.ok(savedPlan)
    await j('simulation')

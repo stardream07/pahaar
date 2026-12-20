@@ -36,6 +36,11 @@ Resources:
           Properties:
             Path: /train.webp
             Method: GET
+        RegionalArt:
+          Type: HttpApi
+          Properties:
+            Path: /himachal.webp
+            Method: GET
         State:
           Type: HttpApi
           Properties:

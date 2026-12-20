@@ -144,3 +144,24 @@
  #pa .edition .event{break-inside:avoid}
  #pa .print,#pa .edition .daynav,#pa .edition button,#pa .edition details{display:none}
 }
+#pa .journal :is(.questSide,.notes){padding:0;color:var(--snow)}
+#pa .journal .questSide{background:var(--pine)}
+#pa .journal .notes .overview{padding-top:26px;padding-bottom:18px}
+#pa .ledger .tag,#pa .ledger .line{font-variant-numeric:tabular-nums}
+#pa .ledger .line{color:var(--snow)}
+#pa .journal .notes .mapkey span{color:var(--snow);white-space:normal}
+#pa .journal .notes .mapkey span:first-letter{color:var(--peach)}
+#pa .notes #locator{scroll-margin-top:44px}
+#pa .journal .paper .editrow button:disabled{color:#586c78;opacity:.78}
+#pa .ledger .twins input{font-size:16px}
+#pa .ledger .twins label{font-size:14px}
+#pa .edition .check .bad{color:var(--coral)}
+#pa .edition .check .old{color:var(--amber)}
+#pa .edition .notes .ledger{position:sticky;bottom:auto;top:34px}
+#pa .journal [inert]{opacity:.8}
+#pa .journal .saved{background:#cce7da;color:#0b202b}
+@media(max-width:820px){
+ #pa .edition .notes .ledger{position:static}
+ #pa .journal .edition .routebook .passHead p{font-size:14px}
+}
+@media print{#pa .journal .edition .notes,#pa .ledger .line{color:var(--pine)}}

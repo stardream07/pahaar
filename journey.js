@@ -27,10 +27,10 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  function home(){
    return '<div class="door firstlight"><div class="scene" aria-hidden="true"><div class="mist"></div><div class="light"></div><div class="coach"></div></div>'+
     '<header class="ridgehead"><span class="brand">'+mark+'</span><nav><button data-x="live"><i class="beacon"></i>Live updates</button>'+button('resume',htmlIcon('<path d="M6 3h12v18l-6-4-6 4Z"/>',17)+'My draft')+'</nav></header>'+
-    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1><p class="reason">Choose your stops, plan each day and find your way home.</p>'+
+    '<div class="departure">'+stamp()+'<h1>Come for the snow.<br>Plan the <em>way home.</em></h1><p class="reason">From your doorstep to Himachal and back.</p>'+
     '<form id="searchTrip" class="ticket" autocomplete="off">'+
     searchBox('origin','From',cross,'Anywhere in India',originText)+
-    '<span class="joiner" aria-hidden="true">→</span>'+searchBox('dest','To',pin,'Where in Himachal?',targetText)+
+    '<span class="joiner" aria-hidden="true">→</span>'+searchBox('dest','To',pin,'Himachal town',targetText)+
     '<button class="primary journeyGo" type="submit">Plan my own trip '+arrow+'</button></form>'+
     '<div id="directions-error" role="alert"></div><div class="paths">'+button('find','Find my perfect getaway ↗')+button('presets','Explore popular itineraries ↗')+'</div></div>'+
     '<div class="edge"><span>Winter simulation · Sample prices and road reports</span>'+button('discover','Browse all '+cat.places.length+' places')+button('simulation','Simulation Lab ↗')+'</div></div>'

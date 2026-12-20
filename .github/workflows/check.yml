@@ -40,7 +40,8 @@ jobs:
           curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:3030/ -o /dev/null
           export PAHAAR_PROOF=yes
           fail=0
-          for suite in holiday-audit visual-audit journal-audit journey-audit audit; do
+          for suite in visual-audit journal-audit journey-audit audit holiday-audit; do
+            echo "Testing $suite"
             node "$suite.mjs" || fail=1
           done
           exit "$fail"

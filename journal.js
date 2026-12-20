@@ -216,6 +216,7 @@ function journal(cat) {
    if(action==='replace'&&!confirm('Change only '+pretty(current.days[i].day)+'? This clears the replaced activity, parking and local travel quotes.'+(release?' The simulated round trip will be released.':'')))return
    if(write){
      moving=busy=true
+     const oldNote=$('.note');if(oldNote)oldNote.remove()
      const form=main.querySelector('.edition')
      form?.setAttribute('inert','')
      try{
@@ -246,7 +247,7 @@ function journal(cat) {
  function show(where=step,focus=''){
    step=where;screen='journal';if(!['find','matches','presets'].includes(step))d.last=step;persist()
    main.innerHTML=disc+'<div class="bar">'+button('home','PAHAAR','word')+button('discover','Places')+button('resume','My trip')+button('simulation','Simulation Lab')+'</div><div class="journal">'+
-    (notice||storeError?'<div class="note" tabindex="-1" role="alert">'+esc(notice)+(storeError?' Draft storage unavailable.':'')+'</div>':'')+
+    (notice||storeError?'<div class="note '+(/confirmed|saved on this device|intact/i.test(notice)?'saved':'')+'" tabindex="-1" role="alert">'+esc(notice)+(storeError?' Draft storage unavailable.':'')+'</div>':'')+
     (step==='find'?match.form():step==='matches'?match.matchesPage():step==='discover'?discovery():step==='presets'?presets():step==='prefs'?travel.preferences():itinerary())+'</div>'
    if(step==='trip'){watchSignals();view.sync();if(focus.startsWith('#journey')){const details=$('[data-editor="'+expanded+'"]');if(details)details.open=true}}
    if(step==='prefs')travel.syncGuide()
