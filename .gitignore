@@ -4,3 +4,21 @@ screenshots/
 samconfig.toml
 .env*
 .DS_Store
+
+# Site build and browser review
+/public-site/
+/PAHAAR-review.html
+
+# Local demo video, narration and downloaded voice model
+/raw/
+/stills/
+/spoken/
+/release/
+/film.webm
+/edit.json
+/result.json
+/bed.wav
+/narration.wav
+/score.wav
+/kokoro-v1.0.onnx
+/voices-v1.0.bin
