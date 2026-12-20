@@ -63,7 +63,7 @@ try{
   await p.locator('[data-editor="0"] summary').click()
   await p.locator('[data-cost="0-2"]').fill('900')
   await p.locator('[data-cost="0-2"]').blur()
-  await p.getByText(/Over by/).waitFor()
+  await p.locator('.ledger').getByText(/Over by/).waitFor()
   await j('accept')
   await p.getByText(/New draft date/).waitFor()
   await p.locator('[data-editor="0"] summary').click()

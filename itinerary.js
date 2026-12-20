@@ -33,7 +33,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      '<defs><pattern id="lines" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#91b5be" opacity=".22"/></pattern></defs><rect width="352" height="150" fill="url(#lines)"/><path d="M330 35v-18l-4 7m4-7 4 7" stroke="#fff" fill="none"/><text fill="#fff" x="326" y="13" font-size="10">N</text>'+
      '<polyline points="'+[...xy,xy[0]].map(pt=>pt.join(',')).join(' ')+'" fill="none" stroke="#8ad9fa" stroke-width="2.5" stroke-dasharray="5 4"/>'+pins+'</svg>'+
      '<div class="mapkey">'+ids.map((k,i)=>'<span>'+(i||'B')+' · '+name(k)+'</span>').join('')+'</div>'+
-     '<small>Approximate positions · straight lines, no road trace. '+(pilot?'Via '+esc(K.routes[a.q.route].stops[1])+' both ways. ':'')+routeLink+'</small>'
+     '<small>Approximate stops · no road trace. '+(pilot?'Via '+esc(K.routes[a.q.route].stops[1])+' both ways. ':'')+routeLink+'</small>'
  }
  function ride(a,b){
    if(a===b)return ''
@@ -60,7 +60,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
        (!back?travel.planningLinks():!fixedFlight?'<br>'+link(dir(place(d.base),t.origin+', India',via?[via+', India']:[],t.travel==='Bus'),'Directions home'):''))
      +line('Meal break',back?'Breakfast before leaving '+name(d.base):'Break the journey to '+name(d.base),back?'Ask your host to pack '+food()+' if available. Allow a separate stop for lunch on longer drives.':'Plan a meal and a stretch at an agreed stop. Ask ahead about early check-in or luggage storage.')
      +(back?line('Home',c.home?'Reach '+town()+' · '+time(c.home):'Confirm arrival in '+town(),'This is the final leg from '+name(d.base)+'. '+(c.home?'Allow for winter delays.':'Add the hours home in Edit journey.')):
-       line('Check-in',c.at?'Reach '+name(d.base)+' · '+time(c.at):'Confirm arrival in '+name(d.base),'Stay around '+stay()+'. Keep '+(d.pace==='Relaxed'?'two hours':'90 minutes')+' to settle in and rest. No timed excursion today.')+
+       line('Check-in',c.at?'Reach '+name(d.base)+' · '+time(c.at):'Confirm arrival in '+name(d.base),'Stay around '+stay()+'. Keep '+(d.pace==='Relaxed'?'two hours':'90 minutes')+' to settle in and rest'+(c.ready?' until about '+time(c.ready):'')+'. No timed excursion today.')+
        line('Evening','Settle into '+name(d.base),'Ask your host about '+food()+' and confirm tomorrow’s pickup. If delayed, have dinner at your stay.'))+
      '</div><small>'+(back?'':'Arrival night · '+(quote('arrival')==null?'needs a quote':rs(quote('arrival')))+' / ')+'Meals · '+(cost==null?'needs a quote':rs(cost))+' · Travel costs in the group budget.</small></section>'
  }
@@ -82,14 +82,14 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
  }
  function check(a,i){
    const c=a.check,issue=c?.issue||'',close=issue.startsWith('Return closed'),old=issue.startsWith('Report')
-   const text=a.homeDay?'No outing planned':!c||offline?'Needs confirmation':close?'The return road is closed.':old?'Report expired · Needs confirmation':issue?'Choose a different time':localTime(d.back)+' back to '+name(d.base)
+   const text=a.homeDay?'No outing planned':!c||offline?'Needs confirmation':close?'The return road is closed.':old?'Report expired · Needs confirmation':issue?'Choose a different time':localTime(d.back)+' departure for '+name(d.base)
    const title=tag('VAAPSI / '+(c?'Simulated return':'Return check'))
    const transfer=t.lastRide!==''&&i===d.plan.length-1?' · '+esc(t.lastRide)+' min to base':' · Confirm drive time'
    const canSwitch=c&&!issue&&!K.check(state,'A',{...a.q,shared:!a.q.shared},a.q.day).issue
    return '<div id="return'+i+'" class="check '+(close?'disrupted':'')+'">'+title+
      '<b class="'+(close?'bad':old?'old':'')+'">'+text+'</b>'+
      (a.homeDay?'<p>Recheck tomorrow’s connection with your host.</p>':c?
-      '<p>'+(issue?esc(issue)+'. '+(close?'The morning trip still fits. Review your options above.':'Review before leaving.'):'Leave '+name(a.list[0])+' at '+localTime(d.back)+' via '+esc(K.routes[a.q.route].stops[1])+transfer+'.')+'</p>'+
+      '<p>'+(issue?esc(issue)+'. '+(close?'The morning trip still fits. Review your options above.':'Review before leaving.'):'Depart '+name(a.list[0])+' via '+esc(K.routes[a.q.route].stops[1])+transfer+'.')+'</p>'+
       (close?route(true,false,K.routes[a.q.route].stops):'')+
       '<small>Demo road desk · '+(offline?'Offline':old?'Expired 07:45':c.event?'Updated 08:10':'Updated 08:00')+' IST · Check actual access locally.</small>'+
       (a.q.shared?'<small>No extra car · confirm shuttle fare.</small>':'')+
@@ -105,10 +105,13 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
      const why=d.tags.find(t=>matches(p,t))
      const reason=p.manualOnly?'Manual stop':d.locks.includes(k)?'Locked':d.must.includes(k)?'Essential':why?'For '+why.toLowerCase():p.area
      const dur=p.manualOnly?'':(list.length===1?'90':d.pace==='Relaxed'?'75':'45')+' min'
-     return line(j===0?'Morning':j===1?'Afternoon':'If time allows',name(k)+(dur?' · '+dur:''),esc(g.describe(p,d.tags))+
+     return line(j===0?'Morning':j===1?'After lunch':'If time allows',name(k)+(dur?' · '+dur:''),esc(g.describe(p,d.tags))+
        '<small>'+esc(reason)+' · '+name(from)+' → '+name(k)+' · '+ride(from,k)+'</small>')
    }
    const rest=a.homeDay||!list.length
+   const afternoon=g.afternoons[list[0]]
+   const pause=afternoon?line('Afternoon',afternoon[0],afternoon[1]):
+    line('Afternoon',d.tags.includes('Photography')?'A second frame of '+name(list[0]):'Tea before your pickup',d.tags.includes('Photography')?'Revisit the morning composition in different light. Save a few minutes to pack the camera before pickup.':'Meet at the agreed departure point with time to rest. Confirm the ride back to '+name(d.base)+' before ordering tea.')
    const alt=fallback&&!manual?'<p><b>'+name(fallback.id)+'</b> · '+esc(g.describe(fallback,d.tags))+'</p><small>Check local access and prices before switching.</small>':'<p>Ask your host to show you how '+food()+' is made. Confirm any charge first.</p>'
    const source=cat.sources[get(list[0]||d.base).source]
    const evening=a.overnight?'Stay around '+stay()+'.':'No overnight stay included.'
@@ -121,7 +124,7 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
       line(localTime(d.out),'Leave '+name(d.base)+' by '+esc(d.mode==='Shared'?'shared shuttle':d.mode.toLowerCase()),a.q.route>=0?'Via '+K.routes[a.q.route].stops[1]+' · Check the return pickup before leaving.':'Confirm the first transfer with your host.')+visit(list[0],0))+
      line('Midday','A pause for '+food(),'Ask about availability '+(list.length?'near '+name(list[0]):'at your stay')+'. Leave '+(d.pace==='Relaxed'||d.flags.length?'an hour':'45 minutes')+' to eat and rest.')+
      (list.length>1?list.slice(1).map((k,j)=>visit(k,j+1)).join(''):rest?line('Afternoon','Plan the next leg together','Compare your route notes with the local forecast. Keep the rest of the day free at your stay.'):
-     line('Afternoon',d.tags.includes('Photography')?'A second frame of '+name(list[0]):'Time at '+name(list[0]),d.tags.includes('Photography')?'Revisit your morning composition in different light, then regroup at your pickup.':'Allow a seated break before the ride back. If delayed, shorten the visit and call your driver.'))+
+     pause)+
      line(rest?'Evening':localTime(d.back),rest?'Evening in '+name(d.base):'Return to '+name(d.base),evening+(rest?' No paid activities or rides assumed.':' '+(i===d.days-1&&!travel.isLocal()?'The journey to '+town()+' is separate.':'')))+'</div>'+
      check(a,i)+'<p class="daycost">'+(a.fields.some(f=>!f.skipped&&f.value!=null)?rs(a.subtotal)+(a.fields.some(f=>f.value==null)?' known':' total'):'Needs quotes')+' · '+a.fields.filter(f=>!f.skipped).map(f=>f.key.toLowerCase()+' '+(f.value==null?'?':rs(f.value))).join(' / ')+'</p>'+
      editor(a,i)+'<details class="nearby"><summary>Another idea for this day</summary>'+alt+
@@ -201,13 +204,13 @@ function itineraryView({d,get,name,esc,cat,v,travel,button,pretty,date,options,p
    return '<div class="edition"><div class="paper routebook"><header class="passHead">'+tag('Your itinerary / '+d.party+' · '+d.pace)+
      '<h2>'+(c.away?town()+' <em>→</em> ':'')+name(target)+'</h2>'+
      '<p>'+pretty(c.start)+' – '+pretty(c.end)+' · '+c.count+' day'+(c.count===1?'':'s')+' · '+d.group+' travelling</p>'+
-     (c.away?'<small>'+name(d.base)+' base · First outing '+pretty(d.start)+' · All times IST</small>':'')+
+     (c.away?'<small>'+name(d.base)+' base · First outing '+pretty(d.start)+'</small>':'')+
      '<div class="mainActions">'+button('remember','Save itinerary','primary',!!a.check?.issue||!!c.issues.length)+button('prefs','Edit journey')+button('totals',sum+' ↓')+'</div></header>'+
      '<div class="mobileArt">'+region(art())+'</div>'+banner+paceNote()+
      (affected>=0?compare(est,alt,i):'')+
      '<nav class="daynav" aria-label="Jump to a day">'+(c.away?nav('arrive','Arrival','in'):'')+est.days.map((x,j)=>nav('journey'+j,'Day '+(j+1+offset),j)).join('')+
      (c.away?nav('goingHome','Home','out'):'')+nav('locator','Route','map')+'</nav>'+
-     '<small>Suggested time allowances. Check opening hours and transfers. Snow and access are unconfirmed.</small>'+
+     '<small>Suggested times in IST. Confirm transfers, opening hours and winter access.</small>'+
      (c.away?travelPage(est,false):'')+
      est.days.map((x,j)=>day(x,j,j+1+offset)).join('')+(c.away?travelPage(est,true):'')+
      (affected<0?compare(est,alt,i):'')+

@@ -203,30 +203,12 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
      if(node)node.placeholder=r&&(k==='roadKm'||r.hours)?'Guide · '+(k==='roadKm'?r.km*2:r.hours):defaultText
    }
  }
- function passageBoard(est){
-    const day=est.days.find(a=>a.check?.issue)||est.days.find(a=>!a.check)||est.days.at(-1),c=day.check
-    const why=c?.issue||est.connection.issues[0]
-    const unknown=transferNeeded()||est.connection.missing||est.days.some(a=>!a.check)
-    const go=c&&!why&&!unknown
-    const title=why?(why.startsWith('Return closed')?'The return road is closed.':why.startsWith('Report')?'The report has expired.':est.connection.issues.length?'Your timings overlap.':'This window is full.'):go?'A '+d.back+':00 return fits.':'Check the way back.'
-    const dest=day.list.at(-1)
-    const short=why?esc(why):unknown?'Check access and transfer times before setting out. Keep the return flexible.':
-    'From '+(dest?name(dest):name(d.base))+' to '+name(d.base)+' · '+(day.q.shared?c.sharedBack+' shuttle seats':Math.max(0,c.back)+' visitor car '+(c.back===1?'slot':'slots'))+' before your plan. '+c.local+' local places protected.'
-    const idx=est.days.indexOf(day)
-    const routeCheck=c?roadTicket(day.q,c,why?.startsWith('Return closed'),why?.startsWith('Report'),K.routes[day.q.route].stops)+
-     '<small class="sourceLine">Schematic · Demo road desk · '+(why?.startsWith('Report')?'Expired 07:45':c.event?'08:10':'08:00')+' IST</small>':''
-    return '<section class="vaapsiTop">'+tag('VAAPSI &nbsp; / &nbsp; '+pretty(day.day))+
-      '<h3 class="'+(why?.startsWith('Return closed')?'bad':why||unknown?'old':'')+'">'+title+'</h3><p>'+short+'</p>'+routeCheck+
-      '<div class="jump">'+(c?button('vaapsi:'+idx,'Check both directions →','primary'):'')+button('see:'+idx,'Return details')+button('totals','Budget &amp; dates ↓')+'</div>'+
-      [...new Set(est.days.map(a=>a.q.route).filter(i=>i>=0))].map(advisory).join('')+'</section>'
- }
  function costs(){
    return isLocal()?{total:0,items:[],known:false,partial:false}:engine.costs(tripInputs(),d.group)
  }
  function timing(delta=0,back=d.back){
    return v.schedule(t,base(),date(0,delta),d.days,d.out,back,d.pace)
  }
- const timeLabel=v=>v==null?'Needs a travel time':engine.pretty(v)
  const link=(href,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+label+' ↗</a>'
  const mapLink=(a,b,title,mode='driving')=>link('https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(a+', India')+'&destination='+encodeURIComponent(b+', India')+'&travelmode='+mode,title)
  const base=()=>get(d.base).name
@@ -258,7 +240,7 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     '<ol class="viaLine">'+legs.map(([title,desc])=>'<li><small>'+desc+'</small><b>'+title+'</b></li>').join('')+'</ol>'+
     (clock.issues.length?'<p class="old">'+esc(clock.issues[0])+'</p>':'')+
     (fare.known?'<p>'+rs(fare.total)+' '+(fare.partial?'so far ':'')+'to reach the hills &amp; return</p>':'')+
-    '<small>Route outline · winter access needs local confirmation.</small>'+planningLinks()+'</div>'
+    '<small>First outing · '+pretty(d.start)+'. Confirm both directions locally.</small>'+planningLinks()+'</div>'
  }
  function calendarGuide(){
    const away=!isLocal()
@@ -293,26 +275,6 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     '<button type="submit" class="primary write" data-j="generate">Build my itinerary '+arrow+'</button></form>'+
     '<section class="ink ticketSide"><div class="stub"><div class="trainArt" aria-hidden="true"></div><div id="preview">'+summary()+'</div><button type="submit" form="details" class="primary express" data-j="generate">Build my itinerary '+arrow+'</button></div></section></div>'
  }
- function outward(est){
-   const local=isLocal()
-   return '<header class="passHead">'+tag('03 &nbsp; / &nbsp; Your travel journal')+
-   '<h2>'+(local?name(d.base)+' &amp; beyond':esc(shortOrigin())+' <em>→</em> '+esc(targetName()))+'</h2>'+
-   '<small>'+pretty(d.start)+' · '+d.days+(d.days===1?' day':' days')+' · '+d.group+(d.group===1?' traveller':' travellers')+' · '+esc(d.pace)+'</small>'+
-   '<div class="tripDigest">'+row('<span>'+(est.partial?'Known costs':'Estimated total')+'</span>','<strong>'+(est.known?rs(est.total):'Unpriced')+'</strong>')+
-   '<small>'+(est.total>d.budget?'Above your '+rs(d.budget)+' budget':est.partial?'Partial estimate · '+rs(d.budget)+' budget':'Within your '+rs(d.budget)+' budget')+'</small>'+button('totals','Check expenses ↓')+'</div>'+
-   '<div class="tools">'+button('prefs','Edit journey')+'<button type="button" data-print>Print or save PDF ↗</button></div></header>'
- }
- function access(est){
-   const a=est.connection,local=isLocal()
-   const startHour=a.before==null?null:(new Date(a.before+19800000)).getUTCHours()
-   const night=!t.arrival&&startHour!==null&&(startHour<6||startHour>=22)
-   return (!local?'<div class="intercity">'+tag('Getting there · '+esc(t.travel))+'<h3>'+pathToHill().map(esc).join(' → ')+'</h3>'+
-   (transferNeeded()?'<p>Transfer unknown. '+button('transfer','Choose a station or airport →')+'</p>':'')+
-   (a.before==null?'<small>Add journey hours in Edit journey to work out when to leave home.</small>':'<p>Estimated start from '+esc(shortOrigin())+' · <b>'+timeLabel(a.before)+'</b> IST · '+esc(tripInputs().duration)+' h to base.</p>')+
-   (night?'<p class="night">That means travelling overnight. Consider arriving the day before and check the extra stay cost. '+button('timing','Edit arrival →')+'</p>':'')+
-   (t.arrival?'<p>Planned arrival · '+esc(t.arrival.replace('T',' '))+' IST</p>':'')+
-   (reference()?'<small>'+link(reference().source,'Road guide')+' · ≈ '+reference().km+' km each way'+(t.duration?' · Using your journey time':'')+'. Allow extra time for winter delays.</small>':'')+'<p>First outing from '+name(d.base)+' at '+d.out+':00 IST.</p>'+planningLinks()+'</div>':planningLinks())
- }
  function caution(est){
    const issue=est.connection.issues[0]||est.days.find(a=>a.check?.issue)?.check.issue
    if(!issue)return ''
@@ -322,39 +284,6 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
  }
  function canLeave(h,est){
    return !timing(0,h).issues.length&&est.days.length===1&&est.days.every(a=>a.check&&!K.check(state,'A',{...a.q,back:h},a.q.day).issue)
- }
- function homeward(est){
-   if(isLocal())return ''
-   const c=est.connection
-   const issue=est.days.some(a=>!a.check||a.check.issue)
-   return '<section class="returnHome">'+tag('VAAPSI / All the way home')+'<h3>'+pathToHill().reverse().map(esc).join(' → ')+'</h3>'+
-    '<p>Leave the last stop at '+d.back+':00 on '+pretty(date(d.days-1))+'. '+(c.reach==null?'Add the ride time back to '+name(d.base)+'.':'Reach '+name(d.base)+' around '+timeLabel(c.reach)+'.')+'</p>'+
-    (t.boarding?'<p>Depart '+name(d.base)+' at '+esc(t.boarding.replace('T',' '))+' IST.</p>':'')+
-    (c.missing?'<p>Add transfer minutes and a buffer to check your connection.</p>':'')+
-    (c.spare!=null&&c.spare>=0&&!c.issues.length?'<b>'+c.spare+' min to spare after your '+esc(t.buffer)+' min buffer.</b>':'')+
-    (c.issues.length?'<b>'+esc(c.issues.join(' '))+'</b>':c.home!=null?'<p>Target arrival home · '+timeLabel(c.home)+' IST</p>':'')+
-    '<small>Based on your inputs and available route guides. '+(issue?'Some road segments need confirmation. ':'')+'Check services and winter restrictions before leaving.</small>'+button('prefs','Change my connection →')+'</section>'
- }
- function ledger(est){
-   if(!est.inter.items.length)return ''
-   return '<div class="charges">'+tag('Home ⇄ '+name(d.base))+
-   est.inter.items.map(x=>row('<span>'+x.label+'<small>'+esc(x.detail)+'</small></span>',x.value==null?'Unknown':rs(x.value))).join('')+
-   row('<span>In Himachal</span>',est.days.some(a=>a.fields.some(f=>f.value!=null))?rs(est.total-est.inter.total):'Unknown')+
-   button('prefs','Edit fares ↗')+'</div>'
- }
- function impact(a,i){
-   if(!a.check)return ''
-   const c=a.check,q=a.q,sh=K.check(state,'A',{...q,shared:true},q.day)
-   const blocked=c.issue.startsWith('Report')||c.issue.startsWith('Return closed')
-   const change=q.shared?'Car':'Shared'
-   const other=q.shared?K.check(state,'A',{...q,shared:false},q.day):sh
-   return '<div class="impact rule">'+tag('Room for residents')+
-   '<div class="units" role="img" aria-label="'+c.local+' places for residents out of 10 modelled road places">'+
-    Array.from({length:10},(_,i)=>'<i class="'+(i<c.local?'local':blocked?'free':i>=10-Math.max(0,c.back-(q.shared||c.issue?0:1))?'free':'')+'"></i>').join('')+'</div>'+
-    '<small>Hatched · '+c.local+' local places, including 3 protected. '+(blocked?'Return capacity unconfirmed.':'Solid · visitor traffic with this plan. Outline · spare.')+'</small>'+
-    (blocked?'<p>Both car and shuttle need an open road and a fresh report.</p>':
-    '<h3>'+(q.shared?'No extra car.':'Leave the car at the base.')+'</h3><p>One six-seat shuttle is already in the simulation. '+sh.sharedOut+' seats out, '+sh.sharedBack+' back. '+(sh.issue?esc(sh.issue)+'.':'Your group fits without adding a car in either direction.')+'</p>'+
-    (other.issue?'<small>'+change+' · '+esc(other.issue)+'</small>':'<button type="button" data-ride="'+change+'">'+(q.shared?'Switch to car · '+rs(K.routes[q.route].fare):'Choose shared shuttle · fare unknown')+' →</button>'))+'</div>'
  }
  function redraw(){
    if($('#preview')){
@@ -406,5 +335,5 @@ function journeyPanel({d,cat,get,name,esc,norm,persist,show,button,tag,select,in
     d.mode=ride;show('trip','#return0')
    }
  },true)
- return {home,from,carryOrigin,isLocal,planningLinks,tripInputs,engine,syncGuide,passageBoard,preferences,updateEntry,updateRoute,redraw,costs,timing,outward,access,homeward,ledger,impact,caution}
+ return {home,from,carryOrigin,isLocal,planningLinks,tripInputs,engine,syncGuide,preferences,updateEntry,updateRoute,redraw,costs,timing,caution}
 }

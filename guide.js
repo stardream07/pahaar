@@ -62,6 +62,21 @@ function fieldGuide(){
   'suketi-fossil-park':'Look at the prehistoric animal models and compare them with the fossil displays.',
   'gobind-sagar-lake':'Frame the folds of the reservoir shore and watch the light move over the water.'
  }
+ const afternoons={
+  kufri:['The cedars of Kufri','Try a forest photo study from the public park approach. Ask about access before heading beyond the entrance.'],
+  'solang-valley':['An afternoon beneath the peaks','Compare the valley light from the meadow edge. Skip the gondola if it would cut into the ride back.'],
+  ghusaini:['An hour by the Tirthan','Record the river sounds together from the village lane, then share tea with your host if arranged.'],
+  'tirthan-valley':['A riverside sketch','Draw the changing shape of the bank from a public spot your host recommends.'],
+  'palampur-tea-gardens':['A tea tasting in town','Ask a tea seller to compare local black and green teas and explain the season’s harvest.'],
+  andretta:['An artist’s notebook','Sketch the pottery shapes you noticed. Ask a local studio whether demonstrations are available.'],
+  khajjiar:['The Khajji Nag shrine','Check visitor rules and see the carved temple exterior by the meadow.'],
+  'mcleod-ganj':['Tibetan craft and tea','Ask a craft seller about the patterns in a woven piece and pause over tea before pickup.'],
+  'the-ridge':['A closer look at Christ Church','Trace the Gothic arches in a sketch before following the Ridge towards Scandal Point.'],
+  'bhuri-singh-museum':['Colours of Chamba','Make a colour palette from the miniatures you remember. Check photography restrictions first.'],
+  'hidimba-devi-temple':['The deodar grove','Compare the cedar trunks and temple rooflines from a permitted spot outside the shrine.'],
+  'norbulingka-institute':['The garden paths','Find the water features in the garden and sketch the bright architectural details around them.'],
+  barog:['A narrow-gauge afternoon','Listen for the train from the public station entrance and check train timings before you wait.']
+ }
  const food={Shimla:'babru, a local bread',Kullu:'steamed siddu with ghee',Kangra:'Kangra tea and a plate of siddu',Chamba:'madra with rice',Mandi:'sepu vadi with rice',Sirmaur:'patande pancakes'}
  const lodging={shimla:'the Ridge or lower Mall Road, near your pickup',manali:'Manali town, near the next pickup',jibhi:'Jibhi village, by an agreed road pickup',dharamshala:'Kotwali Bazaar or lower Dharamshala',dalhousie:'Dalhousie town near Gandhi Chowk',palampur:'Palampur town, close to the market',chamba:'the streets adjoining Chamba Chaugan',kasauli:'Kasauli town near the Mall'}
  const coords={shimla:[31.10333,77.17222],kufri:[31.0979,77.2678],'the-ridge':[31.10479,77.17528],manali:[32.24318,77.18925],'solang-valley':[32.316,77.157],dalhousie:[32.53,75.98],khajjiar:[32.54623,76.05809],jibhi:[31.59228,77.35262],ghusaini:[31.63733,77.42758],palampur:[32.10972,76.53664],andretta:[32.0639,76.563],dharamshala:[32.21528,76.31861],'mcleod-ganj':[32.23861,76.32361],kasauli:[30.9,76.96],barog:[30.89,77.082],mandi:[31.70694,76.93167],'rewalsar-lake':[31.63389,76.83333]}
@@ -76,5 +91,5 @@ function fieldGuide(){
    if(interests.includes('Photography')||p.tags.includes('views'))return 'Make two frames of '+p.name+' from a public path, one wide landscape and one detail of the winter light.'
    return 'Take a short listening walk at '+p.name+'. Note the local trees and birds from a path your host confirms is open.'
  }
- return {activities,food,lodging,coords,distances,describe}
+ return {activities,afternoons,food,lodging,coords,distances,describe}
 }
